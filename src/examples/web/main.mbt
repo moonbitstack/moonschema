@@ -13,6 +13,7 @@
 /// `"ok"` when a validation happened, `"json"` when one of the two texts is not
 /// JSON, and `"refused"` when the schema names a version this does not know.
 /// `side` says which of the two texts that was.
+#export_name("check")
 pub fn check(schema : String, instance : String, draft : String) -> String {
   let document = @json.loads(schema[:]) catch {
     error => return fault_of("json", "schema", error.message())

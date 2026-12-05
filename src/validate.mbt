@@ -348,10 +348,10 @@ fn Marks::new() -> Marks {
 /// applicator validated: a failed branch annotates nothing.
 fn Marks::take(self : Marks, other : Marks) -> Unit {
   for name in other.props {
-    self.props.add(name)
+    self.props.insert(name)
   }
   for index in other.idx {
-    self.idx.add(index)
+    self.idx.insert(index)
   }
   if other.all_items {
     self.all_items = true

@@ -180,7 +180,7 @@ fn Schema::each_item(
         sink,
         Marks::new(),
       ) {
-      marks.idx.add(index)
+      marks.idx.insert(index)
     } else {
       every = false
       if sink is None {
@@ -216,7 +216,7 @@ fn Schema::rest_items(
         sink,
         Marks::new(),
       ) {
-      marks.idx.add(index)
+      marks.idx.insert(index)
     } else {
       every = false
       if sink is None {
@@ -267,7 +267,7 @@ fn Schema::check_contains(
         Marks::new(),
       ) {
       found = found + 1
-      marks.idx.add(index)
+      marks.idx.insert(index)
     }
   }
   if found < least {
@@ -312,7 +312,7 @@ fn Schema::check_properties(
                     sink,
                     Marks::new(),
                   ) {
-                  marks.props.add(name)
+                  marks.props.insert(name)
                 } else {
                   every = false
                 }
@@ -336,7 +336,7 @@ fn Schema::check_properties(
                     sink,
                     Marks::new(),
                   ) {
-                  marks.props.add(name)
+                  marks.props.insert(name)
                 } else {
                   every = false
                 }
@@ -377,7 +377,7 @@ fn Schema::check_properties(
             sink,
             Marks::new(),
           ) {
-          marks.props.add(name)
+          marks.props.insert(name)
         } else {
           every = false
         }
@@ -544,7 +544,7 @@ fn Schema::check_unevaluated(
               sink,
               Marks::new(),
             ) {
-            marks.idx.add(index)
+            marks.idx.insert(index)
           } else {
             every = false
           }
@@ -567,7 +567,7 @@ fn Schema::check_unevaluated(
             sink,
             Marks::new(),
           ) {
-          marks.props.add(name)
+          marks.props.insert(name)
         } else {
           every = false
         }
