@@ -70,7 +70,7 @@ jobs:
         run: |
           moon build --target js --release src/examples/web
           mkdir -p docs/engine
-          cp _build/js/release/build/moonbitstack/moonschema/examples/web/web.js docs/engine/moonschema.js
+          cp _build/js/release/build/examples/web/web.js docs/engine/moonschema.js
 
       - uses: actions/upload-pages-artifact@v5
         with:
