@@ -105,9 +105,18 @@ jobs:
       - name: the whole suite, every version
         run: |
           moon update
-          cd gate
-          moon run . --target native > ../gate.log
-          cat ../gate.log
+          printf '%s\n' \
+            'name = "moonbitstack/schemagate"' \
+            'version = "0.1.0"' \
+            'license = "Apache-2.0"' \
+            'import {' \
+            '  "moonbitstack/moonschema@0.3.2",' \
+            '  "moonbitlang/x@0.5.7",' \
+            '  "moonbitstack/moonjson@0.5.2",' \
+            '}' > gate/moon.mod
+          trap 'rm -f gate/moon.mod' EXIT
+          (cd gate && moon run . --target native > ../gate.log)
+          cat gate.log
 
       # The counts on the README and the guide are the gate's own output. A page
       # that says a number the run no longer prints is worse than no number.
