@@ -41,12 +41,30 @@ jobs:
 
       - name: the counts follow the run
         run: |
+          printf '%s\n' \
+            'members = [' \
+            '  ".",' \
+            '  "./gate",' \
+            ']' > moon.work
+          printf '%s\n' \
+            'name = "moonbitstack/schemagate"' \
+            'version = "0.1.0"' \
+            'license = "Apache-2.0"' \
+            'import {' \
+            '  "moonbitstack/moonschema@0.3.2",' \
+            '  "moonbitlang/x@0.5.7",' \
+            '  "moonbitstack/moonjson@0.5.2",' \
+            '}' > gate/moon.mod
           cd gate
           moon run . --target native > ../gate.log
           cat ../gate.log
           cd ..
           python3 scripts/gen_conformance.py gate.log
           git diff --exit-code README.md docs/guide.html
+
+      - name: clean temporary gate manifest
+        if: always()
+        run: rm -f gate/moon.mod moon.work
 
       - name: build the library for the loom
         run: |
