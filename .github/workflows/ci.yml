@@ -119,7 +119,6 @@ jobs:
             '  "moonbitlang/x@0.5.7",' \
             '  "moonbitstack/moonjson@0.5.2",' \
             '}' > gate/moon.mod
-          trap 'rm -f gate/moon.mod moon.work' EXIT
           (cd gate && moon run . --target native > ../gate.log)
           cat gate.log
 
@@ -134,3 +133,7 @@ jobs:
       # case of the suite above, which is why this lives in the job that has the suite.
       - name: every decision is caught by a test when broken
         run: python3 scripts/mutation_check.py
+
+      - name: clean temporary gate manifest
+        if: always()
+        run: rm -f gate/moon.mod moon.work
