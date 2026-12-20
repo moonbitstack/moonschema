@@ -115,9 +115,9 @@ jobs:
             'version = "0.1.0"' \
             'license = "Apache-2.0"' \
             'import {' \
-            '  "moonbitstack/moonschema@0.3.2",' \
+            '  "moonbitstack/moonschema@0.3.3",' \
             '  "moonbitlang/x@0.5.7",' \
-            '  "moonbitstack/moonjson@0.5.2",' \
+            '  "moonbitstack/moonjson@0.5.4",' \
             '}' > gate/moon.mod
           (cd gate && moon run . --target native > ../gate.log)
           cat gate.log
