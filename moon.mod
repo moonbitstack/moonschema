@@ -1,6 +1,6 @@
 name = "moonbitstack/moonschema"
 
-version = "0.3.3"
+version = "0.3.4"
 
 readme = "README.md"
 
@@ -33,6 +33,6 @@ source = "src"
 import {
   "moonbitstack/moondate@0.2.3",
   "moonbitstack/moonregex@0.2.2",
-  "moonbitstack/moonurl@0.3.4",
-  "moonbitstack/moonjson@0.5.3",
+  "moonbitstack/moonurl@0.3.5",
+  "moonbitstack/moonjson@0.5.5",
 }
