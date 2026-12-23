@@ -52,9 +52,7 @@
 <li><a href="#fault">Fault</a></li>
 <li><a href="#output">Output</a></li>
 <li><a href="#outputunit">OutputUnit</a></li>
-<li><a href="#registry">Registry</a></li>
 <li><a href="#report">Report</a></li>
-<li><a href="#schema">Schema</a></li>
 <li><a href="#site">Site</a></li>
 <li><a href="#verdict">Verdict</a></li>
 </ol></li>
@@ -124,55 +122,11 @@
 <div class="sig"><span class="k">pub</span>(all) <span class="k">struct</span> OutputUnit {</div>
 <ul class="variants"><li>valid : Bool<small>Whether this result is a pass.</small></li><li>keyword_at : String<small>Where in the schema, following the walk that arrived.</small></li><li>absolute_at : String?<small>The resource's canonical URI and a pointer into it, when it can be said.</small></li><li>at : String<small>Where in the instance, as a JSON Pointer.</small></li><li>error : String?<small>What went wrong, in one clause. A branch that only has children under it has nothing of its own to say.</small></li><li>annotation : @json.Json?<small>What the keyword contributed, when it produced an annotation.</small></li><li>children : Array[OutputUnit]<small>The results this one encloses.</small></li></ul>
 </div>
-<div class="entry" id="registry">
-<h3><span class="kind">struct</span>Registry</h3>
-<p>The vocabularies a caller can offer a document, by URI.</p><p>A registry is not global: two schemas in one program may be read against different vocabularies, and a schema is read against what its own caller handed it. <code>registry</code> is the empty one, which is what a caller who adds nothing gets; a caller with vocabularies of their own starts from <code>Registry::new</code>.</p>
-<div class="sig"><span class="k">pub</span> <span class="k">struct</span> Registry</div>
-<div class="member" id="registry-add"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Registry::add(Self, &amp;Vocabulary) -&gt; Unit raise Refused</div><p>Add a vocabulary.</p><p>It is refused when the vocabulary's URI is already held, when one of its keywords is a name a built-in keyword answers to, or when one of them is a name another vocabulary already took. A clash is refused rather than resolved in someone's favour: a keyword that quietly means one thing to the library and another to the document is worse than one that does not load.</p></div>
-<div class="member" id="registry-new"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Registry::new() -&gt; Self</div><p>A registry that holds nothing, and answers for no name but the built-in ones.</p></div>
-</div>
 <div class="entry" id="report">
 <h3><span class="kind">struct</span>Report</h3>
 <p>What a validation came to, in the shape the caller asked for.</p><p><code>units</code> is the whole of it: empty for <code>flag</code>, flat for <code>basic</code>, a pruned tree for <code>detailed</code>, and the tree the walk produced for <code>verbose</code>. <code>Report::to_json</code> writes it as §12.4's object, which is what a caller sends over a wire.</p>
 <div class="sig"><span class="k">pub</span>(all) <span class="k">struct</span> Report {</div>
 <ul class="variants"><li>valid : Bool<small>Whether the instance conformed.</small></li><li>units : Array[OutputUnit]<small>The results, nested as the format asks.</small></li></ul>
-</div>
-<div class="entry" id="schema">
-<h3><span class="kind">struct</span>Schema</h3>
-<p>A schema document, read and ready to validate instances against.</p><p>The version is the one the document names in <code>$schema</code>, whatever <code>draft</code> said; a document is more specific than a setting. <code>remotes</code> are the documents a <code>$ref</code> may reach outside this one, by the URI each is registered under: this library opens no sockets, so what is not fed to it does not exist.</p>
-<div class="sig"><span class="k">pub</span> <span class="k">struct</span> Schema</div>
-<div class="member" id="schema-faults"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::faults(Self, @json.Json) -&gt; Array[Fault]</div><p>Every reason <code>instance</code> failed, or an empty array when it validated.</p><p>The reasons, and not the shape of the walk: each fault says where in the instance it was, which keyword refused it, and where that keyword was. <code>Schema::report</code> is the other reading of the same walk, in the four formats §12 names.</p><pre data-lang="moonbit">test {
-  let schema = @moonschema.Schema::new(
-    @json.loads("{ \"type\": \"integer\", \"minimum\": 1 }"),
-  )
-  let faults = schema.faults(@json.loads("0"))
-  assert_eq(faults.length(), 1)
-  assert_eq(faults[0].at, "")
-  assert_eq(faults[0].keyword, "minimum")
-  assert_eq(faults[0].schema_at, "/minimum")
-  assert_eq(faults[0].message, "below the minimum")
-}</pre></div>
-<div class="member" id="schema-new"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::new(@json.Json, draft? : Draft, remotes? : Map[String, @json.Json], format? : Bool, registry? : Registry) -&gt; Self raise Refused</div><p>Read a schema document.</p><p><code>draft</code> is the version to read it at when it does not name one; a <code>$schema</code> it does name wins. <code>remotes</code> are the documents a <code>$ref</code> may reach, each under the URI it is referred to by.</p><p><code>registry</code> holds the vocabularies a document may ask for beyond the built-in ones: a <code>$vocabulary</code> naming one of them puts its keywords in force, naming one nobody holds with <code>true</code> refuses the document, and naming it with <code>false</code> leaves its keywords as annotations.</p><p><code>format</code> decides whether <code>format</code> asserts. Left out, the document answers for itself: an annotation before v1 unless its dialect's metaschema declares the assertion vocabulary, and an assertion throughout v1. Given, it is the answer, because a call is more specific than a document's dialect, which is more specific than a version's default.</p><pre data-lang="moonbit">test {
-  let schema = @moonschema.Schema::new(
-    @json.loads("{ \"type\": \"object\", \"required\": [\"id\"] }"),
-  )
-  assert_eq(schema.valid(@json.loads("{\"id\": 1}")), true)
-  assert_eq(schema.valid(@json.loads("{}")), false)
-}</pre></div>
-<div class="member" id="schema-report"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::report(Self, @json.Json, output? : Output) -&gt; Report</div><p>Validate <code>instance</code> and answer in the format <code>output</code> names.</p><pre data-lang="moonbit">test {
-  let schema = @moonschema.Schema::new(
-    @json.loads("{ \"type\": \"integer\", \"minimum\": 1 }"),
-  )
-  let report = schema.report(@json.loads("0"), output=@moonschema.Output::Basic)
-  assert_eq(report.valid, false)
-  assert_eq(report.units[0].keyword_at, "/minimum")
-  assert_eq(report.units[0].error, Some("below the minimum"))
-}</pre></div>
-<div class="member" id="schema-valid"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::valid(Self, @json.Json) -&gt; Bool</div><p>Whether <code>instance</code> validates.</p><p>This is the flag output (§12.4.1): the cheapest answer, and the one a guard on a request wants. <code>Schema::faults</code> says why not.</p><pre data-lang="moonbit">test {
-  let schema = @moonschema.Schema::new(@json.loads("{ \"type\": \"integer\" }"))
-  assert_eq(schema.valid(@json.loads("7")), true)
-  assert_eq(schema.valid(@json.loads("\"seven\"")), false)
-}</pre></div>
 </div>
 <div class="entry" id="site">
 <h3><span class="kind">struct</span>Site</h3>

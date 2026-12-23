@@ -20,7 +20,7 @@ PACKAGES = [
 ]
 
 DECL = re.compile(
-    r"^pub(?:\((?:all|open)\))?\s+(fn|let|struct|enum|suberror|trait|type)\s+"
+    r"^(?:pub(?:\((?:all|open)\))?\s+)?(fn|let|struct|enum|suberror|trait|type)\s+"
     r"([A-Za-z_]\w*(?:::[A-Za-z_]\w*)?)"
 )
 
@@ -113,7 +113,7 @@ def items_of(folder):
                 if body_line and not body_line.startswith("//"):
                     block["body"].append(body_line)
             continue
-        match = re.match(r"pub(?:\((?:all|open)\))?\s+(enum|struct|suberror|trait)\s+(\w+)", line)
+        match = re.match(r"(?:pub(?:\((?:all|open)\))?\s+)?(enum|struct|suberror|trait|type)\s+(\w+)", line)
         if match:
             block = {
                 "kind": match.group(1),

@@ -87,37 +87,37 @@ pub extend Fault with Show::{output, to_string}
 /// a document is more specific than a setting. `remotes` are the documents a
 /// `$ref` may reach outside this one, by the URI each is registered under: this
 /// library opens no sockets, so what is not fed to it does not exist.
-pub struct Schema {
-  priv root : Json
-  priv draft : Draft
+struct Schema {
+  root : Json
+  draft : Draft
   /// Whether the validation vocabulary is in force, which is what decides
   /// whether `minimum` and its like assert or merely annotate.
-  priv asserts : Bool
+  asserts : Bool
   /// Whether `format` asserts rather than annotates: on when the dialect's
   /// metaschema says so, or when the caller asked for it.
-  priv asserts_format : Bool
-  priv base : String
+  asserts_format : Bool
+  base : String
   /// Every `$id`, `$anchor` and `$dynamicAnchor` in reach, by absolute URI.
-  priv ids : Map[String, Json]
+  ids : Map[String, Json]
   /// The `$dynamicAnchor` of each resource, by the resource's URI and then by
   /// the anchor's name. A `$recursiveAnchor` is the anchor whose name is empty.
-  priv dynamic : Map[String, Map[String, Json]]
+  dynamic : Map[String, Map[String, Json]]
   /// The base in effect *outside* each node a reference can land on, by the
   /// same URI the reference resolves to. A target's own `$id` is applied by the
   /// validator when it reads it, so what is remembered here is the base before
   /// that — otherwise a relative `$id` would be applied twice.
-  priv outer : Map[String, String]
+  outer : Map[String, String]
   /// Each pattern as it was read, so a class of a few thousand ranges is built
   /// once rather than once per member of every instance. `None` is a pattern
   /// the engine could not read.
-  priv patterns : Map[String, @moonregex.Pattern?]
+  patterns : Map[String, @moonregex.Pattern?]
   /// The resources evaluation has entered, outermost first. A `$dynamicRef`
   /// resolves against this and not against where it was written, which is the
   /// whole of what makes it dynamic.
-  priv scope : Array[String]
+  scope : Array[String]
   /// The keywords a dialect outside this library brings, by name, and whether
   /// each asserts or only annotates — which is what `$vocabulary` decides.
-  priv extra : Map[String, (&Keyword, Bool)]
+  extra : Map[String, (&Keyword, Bool)]
 }
 
 ///|

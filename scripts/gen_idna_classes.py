@@ -1,4 +1,4 @@
-"""Write `src/idna_classes.mbt` from the derived property tables of RFC 5892.
+"""Write `src/idna.mbt` from the derived property tables of RFC 5892.
 
 `hostname` and `idn-hostname` are one question: is every code point of every
 label one that IDNA2008 permits, and do the contextual ones sit where the
@@ -25,7 +25,7 @@ except ImportError:  # pragma: no cover - the message is the point
     sys.exit("gen_idna_classes.py needs the `idna` package: pip install idna")
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / "src" / "idna_classes.mbt"
+OUT = ROOT / "src" / "idna.mbt"
 
 
 def ranges_of(points):

@@ -158,11 +158,11 @@ pub(open) trait Vocabulary {
 /// handed it. [`registry`] is the empty one, which is what a caller who adds
 /// nothing gets; a caller with vocabularies of their own starts from
 /// [`Registry::new`].
-pub struct Registry {
-  priv held : Map[String, &Vocabulary]
+struct Registry {
+  held : Map[String, &Vocabulary]
   /// Every name taken so far, by the URI of the vocabulary that took it. A
   /// built-in keyword's name is in here from the start, held by the empty URI.
-  priv names : Map[String, String]
+  names : Map[String, String]
 }
 
 ///|

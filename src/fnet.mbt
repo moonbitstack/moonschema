@@ -6,7 +6,7 @@
 //
 // A hostname is a name in the DNS as IDNA2008 defines it, and the tables that
 // decide which code points a label may hold are generated from RFC 5892 into
-// `idna_classes.mbt`. The mapping, the normalisation and the Punycode are
+// `idna.mbt`. The mapping, the normalisation and the Punycode are
 // moonurl's: a U-label and its A-label are one name written two ways, and this
 // asks the same library that writes them which is which.
 

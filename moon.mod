@@ -1,6 +1,6 @@
 name = "moonbitstack/moonschema"
 
-version = "0.3.4"
+version = "0.4.0"
 
 readme = "README.md"
 
@@ -23,7 +23,8 @@ keywords = [
   "json",
   "format",
   "vocabulary",
-  "moonbit",
+  "ajv",
+  "jsonschema-rs",
 ]
 
 description = "JSON Schema validation for MoonBit, draft-04 through v1: four output formats, nineteen format names, and vocabularies from outside."
@@ -31,8 +32,8 @@ description = "JSON Schema validation for MoonBit, draft-04 through v1: four out
 source = "src"
 
 import {
-  "moonbitstack/moondate@0.2.3",
-  "moonbitstack/moonregex@0.2.2",
-  "moonbitstack/moonurl@0.3.5",
-  "moonbitstack/moonjson@0.5.5",
+  "moonbitstack/moondate@0.3.0",
+  "moonbitstack/moonregex@0.3.0",
+  "moonbitstack/moonurl@0.4.0",
+  "moonbitstack/moonjson@0.6.0",
 }

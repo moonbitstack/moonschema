@@ -115,9 +115,9 @@ jobs:
             'version = "0.1.0"' \
             'license = "Apache-2.0"' \
             'import {' \
-            '  "moonbitstack/moonschema@0.3.3",' \
+            '  "moonbitstack/moonschema@0.4.0",' \
             '  "moonbitlang/x@0.5.7",' \
-            '  "moonbitstack/moonjson@0.5.4",' \
+            '  "moonbitstack/moonjson@0.6.0",' \
             '}' > gate/moon.mod
           (cd gate && moon run . --target native > ../gate.log)
           cat gate.log
@@ -137,3 +137,9 @@ jobs:
       - name: clean temporary gate manifest
         if: always()
         run: rm -f gate/moon.mod moon.work
+
+      - name: install system deps (z3)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends z3
+
+      - name: formal proof (moon prove)
+        run: moon prove src/laws
