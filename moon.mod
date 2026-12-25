@@ -1,6 +1,6 @@
 name = "moonbitstack/moonschema"
 
-version = "0.4.1"
+version = "0.4.2"
 
 readme = "README.md"
 
@@ -32,8 +32,8 @@ description = "JSON Schema validation for MoonBit, draft-04 through v1: four out
 source = "src"
 
 import {
-  "moonbitstack/moondate@0.3.0",
+  "moonbitstack/moondate@0.4.0",
   "moonbitstack/moonregex@0.3.0",
-  "moonbitstack/moonurl@0.4.1",
-  "moonbitstack/moonjson@0.6.1",
+  "moonbitstack/moonurl@0.4.2",
+  "moonbitstack/moonjson@0.7.0",
 }
