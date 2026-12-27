@@ -1,0 +1,27 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonschema/aot"
+
+import {
+  "moonbitlang/core/json",
+  "moonbitstack/moonschema",
+}
+
+// Values
+pub fn compile(@moonschema.Schema, config? : @moonschema.SchemaConfig) -> CompiledSchema
+
+// Errors
+
+// Types and methods
+type CompiledSchema
+pub fn CompiledSchema::check_valid(Self, @json.Json) -> Bool raise @moonschema.Exceeded
+pub fn CompiledSchema::compile(@moonschema.Schema, config? : @moonschema.SchemaConfig) -> Self
+pub fn CompiledSchema::faults(Self, @json.Json) -> Array[@moonschema.Fault]
+pub fn CompiledSchema::node_count(Self) -> Int32
+pub fn CompiledSchema::report(Self, @json.Json, output? : @moonschema.Output) -> @moonschema.Report
+pub fn CompiledSchema::schema(Self) -> @moonschema.Schema
+pub fn CompiledSchema::to_mbt(Self, fn_name? : String) -> String
+pub fn CompiledSchema::valid(Self, @json.Json) -> Bool
+
+// Type aliases
+
+// Traits

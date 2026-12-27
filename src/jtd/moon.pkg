@@ -1,0 +1,11 @@
+// IETF RFC 8927 JSON Type Definition (JTD) schema compiler, linear-time
+// validator, and lossless JSON Schema exporter.
+import {
+  "moonbitstack/moondate",
+}
+
+import {
+  "moonbitstack/moonschema",
+  "moonbitstack/moonschema/jtd",
+  "moonbitstack/moonjson/json",
+} for "test"

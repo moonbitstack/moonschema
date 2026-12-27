@@ -43,25 +43,57 @@
     <p class="label">Reference</p>
     <ol>
 <li><a href="#values">Values</a><ol class="sub">
+<li><a href="#value-content-registry">content_registry</a></li>
 <li><a href="#value-draft">draft</a></li>
+<li><a href="#value-format-registry">format_registry</a></li>
+<li><a href="#value-measure-length">measure_length</a></li>
 <li><a href="#value-output">output</a></li>
 <li><a href="#value-registry">registry</a></li>
+<li><a href="#value-schema-config">schema_config</a></li>
 </ol></li>
 <li><a href="#types">Types</a><ol class="sub">
+<li><a href="#annotation">Annotation</a></li>
+<li><a href="#contentregistry">ContentRegistry</a></li>
 <li><a href="#draft">Draft</a></li>
 <li><a href="#fault">Fault</a></li>
+<li><a href="#formatregistry">FormatRegistry</a></li>
+<li><a href="#lengthmode">LengthMode</a></li>
+<li><a href="#mapresolver">MapResolver</a></li>
 <li><a href="#output">Output</a></li>
 <li><a href="#outputunit">OutputUnit</a></li>
+<li><a href="#registry">Registry</a></li>
 <li><a href="#report">Report</a></li>
+<li><a href="#schema">Schema</a></li>
+<li><a href="#schemaconfig">SchemaConfig</a></li>
 <li><a href="#site">Site</a></li>
 <li><a href="#verdict">Verdict</a></li>
 </ol></li>
 <li><a href="#errors">Errors</a><ol class="sub">
+<li><a href="#exceeded">Exceeded</a></li>
 <li><a href="#refused">Refused</a></li>
 </ol></li>
 <li><a href="#traits">Traits</a><ol class="sub">
+<li><a href="#contentdecoder">ContentDecoder</a></li>
+<li><a href="#formatchecker">FormatChecker</a></li>
 <li><a href="#keyword">Keyword</a></li>
+<li><a href="#schemaresolver">SchemaResolver</a></li>
 <li><a href="#vocabulary">Vocabulary</a></li>
+</ol></li>
+<li><a href="#aot-values">moonschema/aot · Values</a><ol class="sub">
+<li><a href="#aot-value-compile">compile</a></li>
+</ol></li>
+<li><a href="#aot-types">moonschema/aot · Types</a><ol class="sub">
+<li><a href="#aot-compiledschema">CompiledSchema</a></li>
+</ol></li>
+<li><a href="#jtd-types">moonschema/jtd · Types</a><ol class="sub">
+<li><a href="#jtd-jtderror">JtdError</a></li>
+<li><a href="#jtd-jtdform">JtdForm</a></li>
+<li><a href="#jtd-jtdnode">JtdNode</a></li>
+<li><a href="#jtd-jtdschema">JtdSchema</a></li>
+<li><a href="#jtd-jtdtype">JtdType</a></li>
+</ol></li>
+<li><a href="#jtd-errors">moonschema/jtd · Errors</a><ol class="sub">
+<li><a href="#jtd-jtdrefused">JtdRefused</a></li>
 </ol></li>
     </ol>
   </aside>
@@ -79,10 +111,25 @@
     </div>
 
 <div class="kind-group"><p class="g" id="values">Values</p>
+<div class="entry" id="value-content-registry">
+<h3><span class="kind">let</span>content_registry</h3>
+<div class="sig"><span class="k">pub</span> <span class="k">let</span> content_registry : ContentRegistry</div>
+<p>Empty default content decoder registry preset.</p>
+</div>
 <div class="entry" id="value-draft">
 <h3><span class="kind">let</span>draft</h3>
 <div class="sig"><span class="k">pub</span> <span class="k">let</span> draft : Draft</div>
 <p>The version assumed when a document does not name one.</p><p>2020-12: the current release, and the one OpenAPI 3.1 is defined against. A document that says <code>$schema</code> is read at the version it says, whatever this is set to — the document is more specific than the setting.</p>
+</div>
+<div class="entry" id="value-format-registry">
+<h3><span class="kind">let</span>format_registry</h3>
+<div class="sig"><span class="k">pub</span> <span class="k">let</span> format_registry : FormatRegistry</div>
+<p>Empty default format registry preset.</p>
+</div>
+<div class="entry" id="value-measure-length">
+<h3><span class="kind">fn</span>measure_length</h3>
+<div class="sig"><span class="k">pub</span> <span class="k">fn</span> measure_length(String, LengthMode) -&gt; Int32</div>
+<p>Measure <code>text</code> in the configured <code>LengthMode</code>.</p>
 </div>
 <div class="entry" id="value-output">
 <h3><span class="kind">let</span>output</h3>
@@ -94,8 +141,27 @@
 <div class="sig"><span class="k">pub</span> <span class="k">let</span> registry : Registry</div>
 <p>No vocabularies beyond the built-in ones.</p>
 </div>
+<div class="entry" id="value-schema-config">
+<h3><span class="kind">let</span>schema_config</h3>
+<div class="sig"><span class="k">pub</span> <span class="k">let</span> schema_config : SchemaConfig</div>
+<p>Library preset for <code>SchemaConfig</code>: 2020-12 draft, dialect-governed <code>format</code>, code-point string length, 512 depth ceiling, 128 <code>$ref</code> hop ceiling, 4,096 error cap, 1,024 cached regex patterns, and annotation-only content keywords.</p>
+</div>
 </div>
 <div class="kind-group"><p class="g" id="types">Types</p>
+<div class="entry" id="annotation">
+<h3><span class="kind">struct</span>Annotation</h3>
+<p>One annotation collected from a valid evaluation branch (JSON Schema §7.7).</p>
+<div class="sig"><span class="k">pub</span>(all) <span class="k">struct</span> Annotation {</div>
+<ul class="variants"><li>at : String<small>Where in the instance, as a JSON Pointer.</small></li><li>keyword_at : String<small>Evaluation path in the schema.</small></li><li>absolute_at : String?<small>Canonical schema resource URI + pointer, when known.</small></li><li>keyword : String<small>The keyword that produced this annotation.</small></li><li>value : @json.Json<small>The annotation JSON value.</small></li></ul>
+</div>
+<div class="entry" id="contentregistry">
+<h3><span class="kind">type</span>ContentRegistry</h3>
+<p>Custom <code>contentEncoding</code> decoders keyed by lowercase encoding name.</p>
+<div class="sig">type ContentRegistry</div>
+<div class="member" id="contentregistry-get"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> ContentRegistry::get(Self, String) -&gt; &amp;ContentDecoder?</div><p>Look up a custom <code>ContentDecoder</code> by <code>encoding</code> name.</p></div>
+<div class="member" id="contentregistry-new"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> ContentRegistry::new() -&gt; Self</div><p>An empty content decoder registry (built-in <code>base64</code>, <code>base64url</code>, and <code>quoted-printable</code> remain available automatically).</p></div>
+<div class="member" id="contentregistry-register"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> ContentRegistry::register(Self, String, &amp;ContentDecoder) -&gt; Unit</div><p>Register a custom <code>ContentDecoder</code> under <code>encoding</code> (matched case-insensitively).</p></div>
+</div>
 <div class="entry" id="draft">
 <h3><span class="kind">enum</span>Draft</h3>
 <p>Which version of JSON Schema a document is written against.</p><p>The six released versions that are in use. <code>draft-03</code> is not here: it predates the <code>$</code> keywords and nothing has been written against it since 2010. The next release arrives as another value of this enum and a keyword table, not as a second validator.</p>
@@ -110,6 +176,33 @@
 <div class="sig"><span class="k">pub</span>(all) <span class="k">struct</span> Fault {</div>
 <ul class="variants"><li>at : String<small>Where in the instance, as a JSON Pointer.</small></li><li>schema_at : String<small>Where in the schema, as a JSON Pointer.</small></li><li>keyword : String<small>The keyword that refused it.</small></li><li>message : String<small>What that keyword had to say.</small></li></ul>
 </div>
+<div class="entry" id="formatregistry">
+<h3><span class="kind">type</span>FormatRegistry</h3>
+<p>Custom format assertions keyed by format name.</p><p>Registered formats extend the 19 built-in RFC formats and are also treated as known format names under <code>v1</code>.</p>
+<div class="sig">type FormatRegistry</div>
+<div class="member" id="formatregistry-contains"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> FormatRegistry::contains(Self, String) -&gt; Bool</div><p>Whether <code>name</code> is registered in this custom format registry.</p></div>
+<div class="member" id="formatregistry-get"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> FormatRegistry::get(Self, String) -&gt; &amp;FormatChecker?</div><p>Look up a custom <code>FormatChecker</code> by <code>name</code>.</p></div>
+<div class="member" id="formatregistry-new"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> FormatRegistry::new() -&gt; Self</div><p>An empty format registry containing no custom formats beyond the 19 built-ins.</p></div>
+<div class="member" id="formatregistry-register"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> FormatRegistry::register(Self, String, &amp;FormatChecker) -&gt; Unit</div><p>Register a custom <code>FormatChecker</code> under <code>name</code>.</p></div>
+</div>
+<div class="entry" id="lengthmode">
+<h3><span class="kind">enum</span>LengthMode</h3>
+<p>How <code>minLength</code> and <code>maxLength</code> measure a string.</p><p><code>CodePoints</code> is the JSON Schema specification default (Unicode scalar values). <code>Graphemes</code> counts Unicode UAX #29 extended grapheme clusters via <code>@moonucd/segment</code>, and <code>Utf8Bytes</code> counts UTF-8 encoded byte length.</p>
+<div class="sig"><span class="k">pub</span>(all) <span class="k">enum</span> LengthMode {</div>
+<ul class="variants"><li>CodePoints<small>Unicode scalar values (code points), per JSON Schema §6.3.1–§6.3.2.</small></li><li>Graphemes<small>Unicode UAX #29 extended grapheme clusters.</small></li><li>Utf8Bytes<small>UTF-8 encoded byte length.</small></li></ul>
+<div class="member" id="lengthmode-ge"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> LengthMode::ge(Self, Self) -&gt; Bool</div></div>
+<div class="member" id="lengthmode-gt"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> LengthMode::gt(Self, Self) -&gt; Bool</div></div>
+<div class="member" id="lengthmode-le"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> LengthMode::le(Self, Self) -&gt; Bool</div></div>
+<div class="member" id="lengthmode-lt"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> LengthMode::lt(Self, Self) -&gt; Bool</div></div>
+</div>
+<div class="entry" id="mapresolver">
+<h3><span class="kind">struct</span>MapResolver</h3>
+<p>In-memory <code>SchemaResolver</code> backed by a <code>Map[String, Json]</code>.</p>
+<div class="sig"><span class="k">pub</span>(all) <span class="k">struct</span> MapResolver {</div>
+<ul class="variants"><li>documents : Map[String, @json.Json]<small>External documents indexed by canonical URI.</small></li></ul>
+<div class="member" id="mapresolver-new"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> MapResolver::new(Map[String, @json.Json]) -&gt; Self</div><p>Construct a <code>MapResolver</code> from a URI-to-document map.</p></div>
+<div class="member" id="mapresolver-resolve"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> MapResolver::resolve(Self, String) -&gt; @json.Json?</div></div>
+</div>
 <div class="entry" id="output">
 <h3><span class="kind">enum</span>Output</h3>
 <p>How much a validation says when it fails.</p><p>The four formats the specification itself defines (2020-12 §12.4), named as it names them.</p>
@@ -122,11 +215,84 @@
 <div class="sig"><span class="k">pub</span>(all) <span class="k">struct</span> OutputUnit {</div>
 <ul class="variants"><li>valid : Bool<small>Whether this result is a pass.</small></li><li>keyword_at : String<small>Where in the schema, following the walk that arrived.</small></li><li>absolute_at : String?<small>The resource's canonical URI and a pointer into it, when it can be said.</small></li><li>at : String<small>Where in the instance, as a JSON Pointer.</small></li><li>error : String?<small>What went wrong, in one clause. A branch that only has children under it has nothing of its own to say.</small></li><li>annotation : @json.Json?<small>What the keyword contributed, when it produced an annotation.</small></li><li>children : Array[OutputUnit]<small>The results this one encloses.</small></li></ul>
 </div>
+<div class="entry" id="registry">
+<h3><span class="kind">type</span>Registry</h3>
+<p>The vocabularies a caller can offer a document, by URI.</p><p>A registry is not global: two schemas in one program may be read against different vocabularies, and a schema is read against what its own caller handed it. <code>registry</code> is the empty one, which is what a caller who adds nothing gets; a caller with vocabularies of their own starts from <code>Registry::new</code>.</p>
+<div class="sig">type Registry</div>
+<div class="member" id="registry-add"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Registry::add(Self, &amp;Vocabulary) -&gt; Unit raise Refused</div><p>Add a vocabulary.</p><p>It is refused when the vocabulary's URI is already held, when one of its keywords is a name a built-in keyword answers to, or when one of them is a name another vocabulary already took. A clash is refused rather than resolved in someone's favour: a keyword that quietly means one thing to the library and another to the document is worse than one that does not load.</p></div>
+<div class="member" id="registry-new"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Registry::new() -&gt; Self</div><p>A registry that holds nothing, and answers for no name but the built-in ones.</p></div>
+</div>
 <div class="entry" id="report">
 <h3><span class="kind">struct</span>Report</h3>
 <p>What a validation came to, in the shape the caller asked for.</p><p><code>units</code> is the whole of it: empty for <code>flag</code>, flat for <code>basic</code>, a pruned tree for <code>detailed</code>, and the tree the walk produced for <code>verbose</code>. <code>Report::to_json</code> writes it as §12.4's object, which is what a caller sends over a wire.</p>
 <div class="sig"><span class="k">pub</span>(all) <span class="k">struct</span> Report {</div>
 <ul class="variants"><li>valid : Bool<small>Whether the instance conformed.</small></li><li>units : Array[OutputUnit]<small>The results, nested as the format asks.</small></li></ul>
+</div>
+<div class="entry" id="schema">
+<h3><span class="kind">type</span>Schema</h3>
+<p>A schema document, read and ready to validate instances against.</p><p>The version is the one the document names in <code>$schema</code>, whatever <code>draft</code> said; a document is more specific than a setting. <code>remotes</code> are the documents a <code>$ref</code> may reach outside this one, by the URI each is registered under: this library opens no sockets, so what is not fed to it does not exist.</p>
+<div class="sig">type Schema</div>
+<div class="member" id="schema-annotations"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::annotations(Self, @json.Json) -&gt; Array[Annotation]</div><p>Collect every surviving annotation from validating <code>instance</code> against this schema.</p><p>Only annotations from branches that succeeded are kept: a failing <code>anyOf</code> or <code>oneOf</code> branch contributes nothing, and an invalid instance yields <code>[]</code>.</p></div>
+<div class="member" id="schema-apply-defaults"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::apply_defaults(Self, @json.Json) -&gt; @json.Json</div><p>Return a new <code>Json</code> tree with missing object properties and prefix items filled from <code>default</code> declarations on winning evaluation branches.</p><p>Pure and non-mutating: the input <code>instance</code> is never altered in place. Unmatched <code>oneOf</code>/<code>anyOf</code>/<code>if</code> branches never leak defaults into the output.</p></div>
+<div class="member" id="schema-asserts-content"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::asserts_content(Self) -&gt; Bool</div><p>Whether §8 <code>content*</code> assertions are active on this schema.</p></div>
+<div class="member" id="schema-asserts-format"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::asserts_format(Self) -&gt; Bool</div><p>Whether <code>format</code> assertions are active on this schema.</p></div>
+<div class="member" id="schema-asserts-validation"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::asserts_validation(Self) -&gt; Bool</div><p>Whether the validation vocabulary is active on this schema.</p></div>
+<div class="member" id="schema-base-uri"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::base_uri(Self) -&gt; String</div><p>Canonical base URI of this schema document (empty when none was declared).</p></div>
+<div class="member" id="schema-check-content-node"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::check_content_node(Self, Map[String, @json.Json], String) -&gt; Bool</div><p>Boolean check for all §8 content keywords on <code>members</code> against a string <code>text</code>, used by <code>moonschema/aot</code> to guarantee parity.</p></div>
+<div class="member" id="schema-check-extra-keyword"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::check_extra_keyword(Self, String, @json.Json, @json.Json, String, String) -&gt; Bool</div><p>Evaluate a custom vocabulary keyword (if registered) against <code>value</code>.</p></div>
+<div class="member" id="schema-check-faults"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::check_faults(Self, @json.Json) -&gt; Array[Fault] raise Exceeded</div><p>Like <code>Schema::faults</code>, but raises <code>Exceeded</code> if <code>max_depth</code>, <code>max_ref_hops</code>, or <code>max_errors</code> in <code>SchemaConfig</code> is breached.</p></div>
+<div class="member" id="schema-check-format-name"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::check_format_name(Self, String, String) -&gt; Bool</div><p>Evaluate a named format against <code>text</code> using this schema's draft and custom format registry. Unknown format names return <code>true</code>.</p></div>
+<div class="member" id="schema-check-valid"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::check_valid(Self, @json.Json) -&gt; Bool raise Exceeded</div><p>Like <code>Schema::valid</code>, but raises <code>Exceeded</code> if <code>max_depth</code> or <code>max_ref_hops</code> in <code>SchemaConfig</code> is breached.</p></div>
+<div class="member" id="schema-config"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::config(Self) -&gt; SchemaConfig</div><p>Effective merged <code>SchemaConfig</code> of this schema.</p></div>
+<div class="member" id="schema-document"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::document(Self) -&gt; @json.Json</div><p>Root JSON document of this schema.</p></div>
+<div class="member" id="schema-draft"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::draft(Self) -&gt; Draft</div><p>Effective JSON Schema draft version of this schema.</p></div>
+<div class="member" id="schema-dynamic-anchors"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::dynamic_anchors(Self) -&gt; Array[(String, String, @json.Json)]</div><p>Dynamic anchors indexed as <code>(resource_uri, anchor_name, target_node)</code>.</p></div>
+<div class="member" id="schema-faults"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::faults(Self, @json.Json) -&gt; Array[Fault]</div><p>Every reason <code>instance</code> failed, or an empty array when it validated.</p><p>The reasons, and not the shape of the walk: each fault says where in the instance it was, which keyword refused it, and where that keyword was. <code>Schema::report</code> is the other reading of the same walk, in the four formats §12 names.</p><pre data-lang="moonbit">test {
+  let schema = @moonschema.Schema::new(
+    @json.loads("{ \"type\": \"integer\", \"minimum\": 1 }"),
+  )
+  let faults = schema.faults(@json.loads("0"))
+  assert_eq(faults.length(), 1)
+  assert_eq(faults[0].at, "")
+  assert_eq(faults[0].keyword, "minimum")
+  assert_eq(faults[0].schema_at, "/minimum")
+  assert_eq(faults[0].message, "below the minimum")
+}</pre></div>
+<div class="member" id="schema-has-dynamic"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::has_dynamic(Self) -&gt; Bool</div><p>Whether this schema has dynamic anchors registered.</p></div>
+<div class="member" id="schema-has-extra-keyword"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::has_extra_keyword(Self, String) -&gt; Bool</div><p>Whether <code>keyword</code> belongs to a custom vocabulary registered on this schema.</p></div>
+<div class="member" id="schema-iter-faults"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::iter_faults(Self, @json.Json, max_errors? : Int32) -&gt; Iter[Fault]</div><p>Lazily stream <code>Fault</code>s produced while validating <code>instance</code>.</p><p>Stops immediately once <code>max_errors</code> faults have been emitted (or as soon as the caller stops pulling from the returned <code>Iter</code>). On large arrays or objects where an early element fails, <code>max_errors=1</code> (or <code>.take(1)</code>) runs in O(1) without touching subsequent elements.</p></div>
+<div class="member" id="schema-new"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::new(@json.Json, draft? : Draft, remotes? : Map[String, @json.Json], format? : Bool, registry? : Registry, config? : SchemaConfig, resolver? : &amp;SchemaResolver, formats? : FormatRegistry, decoders? : ContentRegistry, content? : Bool) -&gt; Self raise Refused</div><p>Read a schema document.</p><p><code>draft</code> is the version to read it at when it does not name one; a <code>$schema</code> it does name wins. <code>remotes</code> are the documents a <code>$ref</code> may reach, each under the URI it is referred to by.</p><p><code>registry</code> holds the vocabularies a document may ask for beyond the built-in ones: a <code>$vocabulary</code> naming one of them puts its keywords in force, naming one nobody holds with <code>true</code> refuses the document, and naming it with <code>false</code> leaves its keywords as annotations.</p><p><code>format</code> decides whether <code>format</code> asserts. Left out, the document answers for itself: an annotation before v1 unless its dialect's metaschema declares the assertion vocabulary, and an assertion throughout v1. Given, it is the answer, because a call is more specific than a document's dialect, which is more specific than a version's default.</p><pre data-lang="moonbit">test {
+  let schema = @moonschema.Schema::new(
+    @json.loads("{ \"type\": \"object\", \"required\": [\"id\"] }"),
+  )
+  assert_eq(schema.valid(@json.loads("{\"id\": 1}")), true)
+  assert_eq(schema.valid(@json.loads("{}")), false)
+}</pre><p><code>config</code> supplies policy knobs and resource ceilings merged through <code>@moonknob.Merge</code> (<code>Preset &lt; SchemaConfig &lt; Flat</code>). <code>resolver</code> provides lazy side-effect-free lookup for external <code>$ref</code> URIs beyond <code>remotes</code>. <code>formats</code> and <code>decoders</code> plug in custom <code>format</code> checkers and <code>contentEncoding</code> decoders; <code>content=true</code> enables §8 content vocabulary assertion.</p></div>
+<div class="member" id="schema-normalize"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::normalize(Self) -&gt; Self</div><p>Return a semantically equivalent <code>Schema</code> simplified by boolean and identity laws (<code>allOf</code>/<code>anyOf</code>/<code>oneOf</code>/<code>not</code>/<code>if</code>-<code>then</code>-<code>else</code> folding, empty <code>{}</code> -&gt; <code>true</code>, and <code>required</code>/<code>enum</code> deduplication).</p></div>
+<div class="member" id="schema-report"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::report(Self, @json.Json, output? : Output) -&gt; Report</div><p>Validate <code>instance</code> and answer in the format <code>output</code> names.</p><pre data-lang="moonbit">test {
+  let schema = @moonschema.Schema::new(
+    @json.loads("{ \"type\": \"integer\", \"minimum\": 1 }"),
+  )
+  let report = schema.report(@json.loads("0"), output=@moonschema.Output::Basic)
+  assert_eq(report.valid, false)
+  assert_eq(report.units[0].keyword_at, "/minimum")
+  assert_eq(report.units[0].error, Some("below the minimum"))
+}</pre></div>
+<div class="member" id="schema-resolve-ref"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::resolve_ref(Self, String, String) -&gt; (@json.Json, String)?</div><p>Resolve a <code>$ref</code> to <code>(target_node, outer_base)</code> without mutating scope.</p></div>
+<div class="member" id="schema-resolve-uri"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::resolve_uri(Self, String, String) -&gt; String</div><p>Resolve <code>reference</code> against <code>base</code> according to RFC 3986 §5.2.</p></div>
+<div class="member" id="schema-valid"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::valid(Self, @json.Json) -&gt; Bool</div><p>Whether <code>instance</code> validates.</p><p>This is the flag output (§12.4.1): the cheapest answer, and the one a guard on a request wants. <code>Schema::faults</code> says why not.</p><pre data-lang="moonbit">test {
+  let schema = @moonschema.Schema::new(@json.loads("{ \"type\": \"integer\" }"))
+  assert_eq(schema.valid(@json.loads("7")), true)
+  assert_eq(schema.valid(@json.loads("\"seven\"")), false)
+}</pre></div>
+<div class="member" id="schema-validate"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> Schema::validate(Self, @json.Json, output? : Output) -&gt; Report raise Exceeded</div><p>Validate <code>instance</code> into a <code>Report</code>, raising <code>Exceeded</code> when a resource ceiling in <code>SchemaConfig</code> is breached.</p></div>
+</div>
+<div class="entry" id="schemaconfig">
+<h3><span class="kind">struct</span>SchemaConfig</h3>
+<p>Validation policy and resource ceilings, merged via <code>@moonknob.Merge</code> (<code>Preset &lt; SchemaConfig &lt; Flat</code>).</p>
+<div class="sig"><span class="k">pub</span>(all) <span class="k">struct</span> SchemaConfig {</div>
+<ul class="variants"><li>draft : Draft<small>Fallback JSON Schema version when a document omits <code>$schema</code>.</small></li><li>assert_format : Bool?<small>Explicit override for <code>format</code> assertion; <code>None</code> lets the dialect decide.</small></li><li>length_mode : LengthMode<small>String length unit used by <code>minLength</code> and <code>maxLength</code>.</small></li><li>max_depth : Int32<small>Maximum recursive evaluation depth before short-circuiting or raising <code>Exceeded::Depth</code>.</small></li><li>max_ref_hops : Int32<small>Maximum <code>$ref</code>/<code>$dynamicRef</code>/<code>$recursiveRef</code> hops before short-circuiting or raising <code>Exceeded::RefHops</code>.</small></li><li>max_errors : Int32<small>Maximum collected faults/errors before truncating or raising <code>Exceeded::Errors</code> (<code>0</code> = unlimited).</small></li><li>max_regex_cache : Int32<small>Maximum compiled regex patterns cached per <code>Schema</code> (<code>0</code> = unlimited).</small></li><li>assert_content : Bool<small>Whether §8 <code>contentEncoding</code>, <code>contentMediaType</code>, and <code>contentSchema</code> assert rather than only annotate.</small></li></ul>
+<div class="member" id="schemaconfig-resolve"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> SchemaConfig::resolve(config? : Self, draft? : Draft, assert_format? : Bool?, length_mode? : LengthMode, max_depth? : Int32, max_ref_hops? : Int32, max_errors? : Int32, max_regex_cache? : Int32, assert_content? : Bool, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -&gt; Self</div><p>Resolve a base <code>SchemaConfig</code> against flat parameter overrides through <code>@moonknob.Merge</code> (<code>Preset &lt; SchemaConfig &lt; Flat</code>).</p></div>
 </div>
 <div class="entry" id="site">
 <h3><span class="kind">struct</span>Site</h3>
@@ -142,6 +308,12 @@
 </div>
 </div>
 <div class="kind-group"><p class="g" id="errors">Errors</p>
+<div class="entry" id="exceeded">
+<h3><span class="kind">suberror</span>Exceeded</h3>
+<p>A runtime resource ceiling exceeded while validating an instance.</p><p>Distinct from <code>Refused</code> (which reports an unreadable schema): <code>Exceeded</code> guards against hostile nesting, cyclic <code>$ref</code> chains, and unbounded error collection.</p>
+<div class="sig"><span class="k">pub</span>(all) <span class="k">suberror</span> Exceeded {</div>
+<ul class="variants"><li>Depth(limit~ : Int32, at~ : String)</li><li>RefHops(limit~ : Int32, at~ : String, target~ : String)</li><li>Errors(limit~ : Int32, at~ : String)</li></ul>
+</div>
 <div class="entry" id="refused">
 <h3><span class="kind">suberror</span>Refused</h3>
 <p>Why a schema could not be read.</p><p>These are faults in the schema, not in the instance an instance that fails validation produces <code>Fault</code>s instead.</p>
@@ -150,6 +322,18 @@
 </div>
 </div>
 <div class="kind-group"><p class="g" id="traits">Traits</p>
+<div class="entry" id="contentdecoder">
+<h3><span class="kind">trait</span>ContentDecoder</h3>
+<p>A custom decoder for <code>contentEncoding</code> strings plugged in from outside this library.</p>
+<div class="sig"><span class="k">pub</span>(open) <span class="k">trait</span> ContentDecoder {</div>
+<div class="member" id="contentdecoder-decode"><div class="sig"><span class="k">fn</span> decode(Self, String) -&gt; Bytes?</div><p>Decode <code>text</code> into raw bytes, or return <code>None</code> if <code>text</code> is malformed.</p></div>
+</div>
+<div class="entry" id="formatchecker">
+<h3><span class="kind">trait</span>FormatChecker</h3>
+<p>A custom <code>format</code> assertion plugged in from outside this library.</p><p>Register implementations on a <code>FormatRegistry</code> under a format name (for example <code>"semver"</code> or <code>"ulid"</code>) and pass that registry to <code>Schema::new</code>.</p>
+<div class="sig"><span class="k">pub</span>(open) <span class="k">trait</span> FormatChecker {</div>
+<div class="member" id="formatchecker-check"><div class="sig"><span class="k">fn</span> check(Self, String) -&gt; Bool</div><p>Whether <code>text</code> conforms to this format.</p></div>
+</div>
 <div class="entry" id="keyword">
 <h3><span class="kind">trait</span>Keyword</h3>
 <p>A keyword someone outside this library defines.</p><p>It is written in a schema as <code>Keyword::name</code> and read once per instance, with the keyword's own value, the instance, and where both sit. It asserts, annotates, or both; it does not apply subschemas — a keyword that has to walk a subschema is an applicator, and applicators are this library's own.</p><pre data-lang="moonbit">struct Parity {}
@@ -220,12 +404,91 @@ test {
 <div class="member" id="keyword-name"><div class="sig"><span class="k">fn</span> name(Self) -&gt; String</div><p>The name it is written as in a schema.</p></div>
 <div class="member" id="keyword-judge"><div class="sig"><span class="k">fn</span> judge(Self, @json.Json, @json.Json, Site) -&gt; Verdict</div><p>What it says about <code>instance</code> at <code>site</code>.</p></div>
 </div>
+<div class="entry" id="schemaresolver">
+<h3><span class="kind">trait</span>SchemaResolver</h3>
+<p>Pure, side-effect-free lookup for external schema documents referenced by URI (<code>$ref</code>, <code>$dynamicRef</code>, or custom <code>$schema</code> metaschemas).</p><p>This library opens no sockets and reads no files; callers implement <code>SchemaResolver</code> over an in-memory map, bundle, VFS, or preloaded cache.</p>
+<div class="sig"><span class="k">pub</span>(open) <span class="k">trait</span> SchemaResolver {</div>
+<div class="member" id="schemaresolver-resolve"><div class="sig"><span class="k">fn</span> resolve(Self, String) -&gt; @json.Json?</div><p>Resolve an absolute document URI (without fragment) to its JSON document.</p></div>
+</div>
 <div class="entry" id="vocabulary">
 <h3><span class="kind">trait</span>Vocabulary</h3>
 <p>A set of keywords that a document puts in force by naming its URI in <code>$vocabulary</code>.</p><p>The URI is the one the schema's metaschema uses — a vocabulary is identified by an absolute URI, conventionally one ending in <code>/vocab/&lt;name&gt;</code>. A document whose metaschema names this URI with <code>true</code> gets the keywords; with <code>false</code>, they annotate and assert nothing.</p>
 <div class="sig"><span class="k">pub</span>(open) <span class="k">trait</span> Vocabulary {</div>
 <div class="member" id="vocabulary-uri"><div class="sig"><span class="k">fn</span> uri(Self) -&gt; String</div><p>The URI a <code>$vocabulary</code> names it by.</p></div>
 <div class="member" id="vocabulary-keywords"><div class="sig"><span class="k">fn</span> keywords(Self) -&gt; Array[&amp;Keyword]</div><p>The keywords it defines.</p></div>
+</div>
+</div>
+<div class="kind-group"><p class="g" id="aot-values">moonschema/aot · Values</p>
+<div class="entry" id="aot-value-compile">
+<h3><span class="kind">fn</span>compile</h3>
+<div class="sig"><span class="k">pub</span> <span class="k">fn</span> compile(@moonschema.Schema, config? : @moonschema.SchemaConfig) -&gt; CompiledSchema</div>
+<p>Compile a <code>@moonschema.Schema</code> into a flat-bytecode <code>CompiledSchema</code>.</p>
+</div>
+</div>
+<div class="kind-group"><p class="g" id="aot-types">moonschema/aot · Types</p>
+<div class="entry" id="aot-compiledschema">
+<h3><span class="kind">type</span>CompiledSchema</h3>
+<p>A compiled flat-bytecode JSON Schema validator produced by <code>compile</code>.</p><p>Precompiles every <code>$ref</code> into direct slot indices, every <code>pattern</code> and <code>patternProperties</code> expression into precompiled <code>@moonregex.Pattern</code> slots, and every <code>type</code> constraint into a 7-bit bitmask.</p>
+<div class="sig">type CompiledSchema</div>
+<div class="member" id="aot-compiledschema-check-valid"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> CompiledSchema::check_valid(Self, @json.Json) -&gt; Bool raise @moonschema.Exceeded</div><p>Like <code>CompiledSchema::valid</code>, raising <code>@moonschema.Exceeded</code> if <code>max_depth</code> or <code>max_ref_hops</code> is breached.</p></div>
+<div class="member" id="aot-compiledschema-compile"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> CompiledSchema::compile(@moonschema.Schema, config? : @moonschema.SchemaConfig) -&gt; Self</div><p>Compile a <code>@moonschema.Schema</code> into a flat-bytecode <code>CompiledSchema</code>.</p></div>
+<div class="member" id="aot-compiledschema-faults"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> CompiledSchema::faults(Self, @json.Json) -&gt; Array[@moonschema.Fault]</div><p>Return faults for <code>instance</code>, using the fast bytecode path to short-circuit valid instances with zero allocations.</p></div>
+<div class="member" id="aot-compiledschema-node-count"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> CompiledSchema::node_count(Self) -&gt; Int32</div><p>Number of compiled flat node slots in this bytecode program.</p></div>
+<div class="member" id="aot-compiledschema-report"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> CompiledSchema::report(Self, @json.Json, output? : @moonschema.Output) -&gt; @moonschema.Report</div><p>Produce a §12 <code>@moonschema.Report</code>; <code>Flag</code> executes purely on the compiled bytecode with zero <code>OutputUnit</code> allocations.</p></div>
+<div class="member" id="aot-compiledschema-schema"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> CompiledSchema::schema(Self) -&gt; @moonschema.Schema</div><p>Underlying interpreted <code>@moonschema.Schema</code> backing this compiled plan.</p></div>
+<div class="member" id="aot-compiledschema-to-mbt"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> CompiledSchema::to_mbt(Self, fn_name? : String) -&gt; String</div><p>Emit standalone, zero-interpreter MoonBit source code implementing this compiled schema validator as <code>pub fn &lt;fn_name&gt;(v : Json) -&gt; Bool</code>.</p><p>The emitted source relies only on MoonBit <code>core</code> (<code>Json</code>, <code>Array</code>, <code>Map</code>, <code>String</code>, <code>Double</code>, <code>Int32</code>), plus <code>@moonregex</code> only when the schema uses <code>pattern</code> or <code>patternProperties</code>.</p></div>
+<div class="member" id="aot-compiledschema-valid"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> CompiledSchema::valid(Self, @json.Json) -&gt; Bool</div><p>Validate <code>instance</code> using the compiled flat bytecode (zero <code>OutputUnit</code> allocation <code>Flag</code> fast path).</p></div>
+</div>
+</div>
+<div class="kind-group"><p class="g" id="jtd-types">moonschema/jtd · Types</p>
+<div class="entry" id="jtd-jtderror">
+<h3><span class="kind">struct</span>JtdError</h3>
+<p>One RFC 8927 §3.2 validation error indicator.</p>
+<div class="sig"><span class="k">pub</span>(all) <span class="k">struct</span> JtdError {</div>
+<ul class="variants"><li>instance_path : Array[String]<small>Unescaped path tokens pointing into the instance.</small></li><li>schema_path : Array[String]<small>Unescaped path tokens pointing into the schema.</small></li></ul>
+<div class="member" id="jtd-jtderror-instance-pointer"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> JtdError::instance_pointer(Self) -&gt; String</div><p>Format <code>instance_path</code> as an RFC 6901 JSON Pointer string.</p></div>
+<div class="member" id="jtd-jtderror-schema-pointer"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> JtdError::schema_pointer(Self) -&gt; String</div><p>Format <code>schema_path</code> as an RFC 6901 JSON Pointer string.</p></div>
+</div>
+<div class="entry" id="jtd-jtdform">
+<h3><span class="kind">enum</span>JtdForm</h3>
+<p>The eight mutually exclusive schema forms of RFC 8927 §2.2.</p>
+<div class="sig"><span class="k">pub</span>(all) <span class="k">enum</span> JtdForm {</div>
+<ul class="variants"><li>Empty</li><li>Ref(String)</li><li>Type(JtdType)</li><li>Enum(Array[String])</li><li>Elements(JtdNode)</li><li>Properties(required~ : Map[String, JtdNode], optional~ : Map[String, JtdNode], additional~ : Bool, has_required~ : Bool)</li><li>Values(JtdNode)</li><li>Discriminator(tag~ : String, mapping~ : Map[String, JtdNode])</li></ul>
+</div>
+<div class="entry" id="jtd-jtdnode">
+<h3><span class="kind">struct</span>JtdNode</h3>
+<p>One validated JTD schema node.</p>
+<div class="sig"><span class="k">pub</span>(all) <span class="k">struct</span> JtdNode {</div>
+<ul class="variants"><li>form : JtdForm</li><li>nullable : Bool</li><li>metadata : Map[String, @json.Json]?</li></ul>
+</div>
+<div class="entry" id="jtd-jtdschema">
+<h3><span class="kind">type</span>JtdSchema</h3>
+<p>A compiled RFC 8927 JSON Type Definition root schema.</p>
+<div class="sig">type JtdSchema</div>
+<div class="member" id="jtd-jtdschema-definitions"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> JtdSchema::definitions(Self) -&gt; Map[String, JtdNode]</div><p>Return the root <code>definitions</code> map of this schema.</p></div>
+<div class="member" id="jtd-jtdschema-new"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> JtdSchema::new(@json.Json, max_depth? : Int32) -&gt; Self raise JtdRefused</div><p>Parse and strictly validate an RFC 8927 JTD schema document.</p><p>Rejects unknown keywords, mixed forms (enforced via 8-form bitmask mutual exclusion), overlapping <code>properties</code>/<code>optionalProperties</code>, non-<code>Properties</code> or <code>nullable: true</code> discriminator mappings, missing <code>ref</code> targets, and non-root <code>definitions</code>.</p></div>
+<div class="member" id="jtd-jtdschema-root"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> JtdSchema::root(Self) -&gt; JtdNode</div><p>Return the parsed root <code>JtdNode</code> of this schema.</p></div>
+<div class="member" id="jtd-jtdschema-to-json-schema"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> JtdSchema::to_json_schema(Self) -&gt; @json.Json</div><p>Losslessly convert this JTD schema into a Draft 2020-12 JSON Schema <code>Json</code> document.</p></div>
+<div class="member" id="jtd-jtdschema-valid"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> JtdSchema::valid(Self, @json.Json, max_depth? : Int32) -&gt; Bool</div><p>Whether <code>instance</code> conforms to this JTD schema (stops on the first error).</p></div>
+<div class="member" id="jtd-jtdschema-validate"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> JtdSchema::validate(Self, @json.Json, max_depth? : Int32, max_errors? : Int32) -&gt; Array[JtdError]</div><p>Validate <code>instance</code> against this JTD schema and return all RFC 8927 <code>{ instance_path, schema_path }</code> errors (empty when valid).</p></div>
+</div>
+<div class="entry" id="jtd-jtdtype">
+<h3><span class="kind">enum</span>JtdType</h3>
+<p>The 11 primitive data types defined by RFC 8927 §2.2.2.</p>
+<div class="sig"><span class="k">pub</span>(all) <span class="k">enum</span> JtdType {</div>
+<ul class="variants"><li>Boolean</li><li>Float32</li><li>Float64</li><li>Int8</li><li>Uint8</li><li>Int16</li><li>Uint16</li><li>Int32</li><li>Uint32</li><li>String</li><li>Timestamp</li></ul>
+<div class="member" id="jtd-jtdtype-ge"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> JtdType::ge(Self, Self) -&gt; Bool</div></div>
+<div class="member" id="jtd-jtdtype-gt"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> JtdType::gt(Self, Self) -&gt; Bool</div></div>
+<div class="member" id="jtd-jtdtype-le"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> JtdType::le(Self, Self) -&gt; Bool</div></div>
+<div class="member" id="jtd-jtdtype-lt"><div class="sig"><span class="k">pub</span> <span class="k">fn</span> JtdType::lt(Self, Self) -&gt; Bool</div></div>
+</div>
+</div>
+<div class="kind-group"><p class="g" id="jtd-errors">moonschema/jtd · Errors</p>
+<div class="entry" id="jtd-jtdrefused">
+<h3><span class="kind">suberror</span>JtdRefused</h3>
+<p>Why a JTD schema document violates RFC 8927 §2.2.</p>
+<div class="sig"><span class="k">pub</span>(all) <span class="k">suberror</span> JtdRefused {</div>
+<ul class="variants"><li>InvalidSchema(at~ : String, why~ : String)</li></ul>
 </div>
 </div>
 

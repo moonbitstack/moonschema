@@ -220,19 +220,7 @@ fn is_ucschar(code : Int32) -> Bool {
   (code >= 0xA0 && code <= 0xD7FF) ||
   (code >= 0xF900 && code <= 0xFDCF) ||
   (code >= 0xFDF0 && code <= 0xFFEF) ||
-  (code >= 0x10000 && code <= 0x1FFFD) ||
-  (code >= 0x20000 && code <= 0x2FFFD) ||
-  (code >= 0x30000 && code <= 0x3FFFD) ||
-  (code >= 0x40000 && code <= 0x4FFFD) ||
-  (code >= 0x50000 && code <= 0x5FFFD) ||
-  (code >= 0x60000 && code <= 0x6FFFD) ||
-  (code >= 0x70000 && code <= 0x7FFFD) ||
-  (code >= 0x80000 && code <= 0x8FFFD) ||
-  (code >= 0x90000 && code <= 0x9FFFD) ||
-  (code >= 0xA0000 && code <= 0xAFFFD) ||
-  (code >= 0xB0000 && code <= 0xBFFFD) ||
-  (code >= 0xC0000 && code <= 0xCFFFD) ||
-  (code >= 0xD0000 && code <= 0xDFFFD) ||
+  (code >= 0x10000 && code <= 0xDFFFD && (code & 0xFFFF) <= 0xFFFD) ||
   (code >= 0xE1000 && code <= 0xEFFFD)
 }
 

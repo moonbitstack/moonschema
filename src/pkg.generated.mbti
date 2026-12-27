@@ -4,16 +4,38 @@ package "moonbitstack/moonschema"
 import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
+  "moonbitstack/moonknob",
 }
 
 // Values
+pub let content_registry : ContentRegistry
+
 pub let draft : Draft
+
+pub let format_registry : FormatRegistry
+
+pub fn measure_length(String, LengthMode) -> Int32
 
 pub let output : Output
 
 pub let registry : Registry
 
+pub let schema_config : SchemaConfig
+
 // Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror Exceeded {
+  Depth(limit~ : Int32, at~ : String)
+  RefHops(limit~ : Int32, at~ : String, target~ : String)
+  Errors(limit~ : Int32, at~ : String)
+}
+pub fn Exceeded::equal(Self, Self) -> Bool
+pub fn Exceeded::not_equal(Self, Self) -> Bool
+pub fn Exceeded::output(Self, &Logger) -> Unit
+pub fn Exceeded::to_repr(Self) -> @debug.Repr
+pub fn Exceeded::to_string(Self) -> String
+pub impl Show for Exceeded
+
 #derive(Eq, @debug.Debug)
 pub(all) suberror Refused {
   Unknown(String)
@@ -27,6 +49,23 @@ pub fn Refused::to_string(Self) -> String
 pub impl Show for Refused
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Annotation {
+  at : String
+  keyword_at : String
+  absolute_at : String?
+  keyword : String
+  value : @json.Json
+}
+pub fn Annotation::equal(Self, Self) -> Bool
+pub fn Annotation::not_equal(Self, Self) -> Bool
+pub fn Annotation::to_repr(Self) -> @debug.Repr
+
+type ContentRegistry
+pub fn ContentRegistry::get(Self, String) -> &ContentDecoder?
+pub fn ContentRegistry::new() -> Self
+pub fn ContentRegistry::register(Self, String, &ContentDecoder) -> Unit
+
 #derive(Eq, @debug.Debug)
 pub(all) enum Draft {
   Draft4
@@ -58,6 +97,42 @@ pub fn Fault::output(Self, &Logger) -> Unit
 pub fn Fault::to_repr(Self) -> @debug.Repr
 pub fn Fault::to_string(Self) -> String
 pub impl Show for Fault
+
+type FormatRegistry
+pub fn FormatRegistry::contains(Self, String) -> Bool
+pub fn FormatRegistry::get(Self, String) -> &FormatChecker?
+pub fn FormatRegistry::new() -> Self
+pub fn FormatRegistry::register(Self, String, &FormatChecker) -> Unit
+
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum LengthMode {
+  CodePoints
+  Graphemes
+  Utf8Bytes
+}
+pub fn LengthMode::compare(Self, Self) -> Int32
+pub fn LengthMode::equal(Self, Self) -> Bool
+pub fn LengthMode::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn LengthMode::ge(Self, Self) -> Bool
+pub fn LengthMode::gt(Self, Self) -> Bool
+pub fn LengthMode::hash(Self) -> Int32
+pub fn LengthMode::hash_combine(Self, Hasher) -> Unit
+pub fn LengthMode::le(Self, Self) -> Bool
+pub fn LengthMode::lt(Self, Self) -> Bool
+pub fn LengthMode::not_equal(Self, Self) -> Bool
+pub fn LengthMode::output(Self, &Logger) -> Unit
+pub fn LengthMode::to_json(Self) -> @json.Json
+pub fn LengthMode::to_repr(Self) -> @debug.Repr
+pub fn LengthMode::to_string(Self) -> String
+pub impl Default for LengthMode
+pub impl Show for LengthMode
+
+pub(all) struct MapResolver {
+  documents : Map[String, @json.Json]
+}
+pub fn MapResolver::new(Map[String, @json.Json]) -> Self
+pub fn MapResolver::resolve(Self, String) -> @json.Json?
+pub impl SchemaResolver for MapResolver
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Output {
@@ -105,10 +180,51 @@ pub fn Report::to_repr(Self) -> @debug.Repr
 pub impl @json.ToJson for Report
 
 type Schema
+pub fn Schema::annotations(Self, @json.Json) -> Array[Annotation]
+pub fn Schema::apply_defaults(Self, @json.Json) -> @json.Json
+pub fn Schema::asserts_content(Self) -> Bool
+pub fn Schema::asserts_format(Self) -> Bool
+pub fn Schema::asserts_validation(Self) -> Bool
+pub fn Schema::base_uri(Self) -> String
+pub fn Schema::check_content_node(Self, Map[String, @json.Json], String) -> Bool
+pub fn Schema::check_extra_keyword(Self, String, @json.Json, @json.Json, String, String) -> Bool
+pub fn Schema::check_faults(Self, @json.Json) -> Array[Fault] raise Exceeded
+pub fn Schema::check_format_name(Self, String, String) -> Bool
+pub fn Schema::check_valid(Self, @json.Json) -> Bool raise Exceeded
+pub fn Schema::config(Self) -> SchemaConfig
+pub fn Schema::document(Self) -> @json.Json
+pub fn Schema::draft(Self) -> Draft
+pub fn Schema::dynamic_anchors(Self) -> Array[(String, String, @json.Json)]
 pub fn Schema::faults(Self, @json.Json) -> Array[Fault]
-pub fn Schema::new(@json.Json, draft? : Draft, remotes? : Map[String, @json.Json], format? : Bool, registry? : Registry) -> Self raise Refused
+pub fn Schema::has_dynamic(Self) -> Bool
+pub fn Schema::has_extra_keyword(Self, String) -> Bool
+pub fn Schema::iter_faults(Self, @json.Json, max_errors? : Int32) -> Iter[Fault]
+pub fn Schema::new(@json.Json, draft? : Draft, remotes? : Map[String, @json.Json], format? : Bool, registry? : Registry, config? : SchemaConfig, resolver? : &SchemaResolver, formats? : FormatRegistry, decoders? : ContentRegistry, content? : Bool) -> Self raise Refused
+pub fn Schema::normalize(Self) -> Self
 pub fn Schema::report(Self, @json.Json, output? : Output) -> Report
+pub fn Schema::resolve_ref(Self, String, String) -> (@json.Json, String)?
+pub fn Schema::resolve_uri(Self, String, String) -> String
 pub fn Schema::valid(Self, @json.Json) -> Bool
+pub fn Schema::validate(Self, @json.Json, output? : Output) -> Report raise Exceeded
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SchemaConfig {
+  draft : Draft
+  assert_format : Bool?
+  length_mode : LengthMode
+  max_depth : Int32
+  max_ref_hops : Int32
+  max_errors : Int32
+  max_regex_cache : Int32
+  assert_content : Bool
+}
+pub fn SchemaConfig::equal(Self, Self) -> Bool
+pub fn SchemaConfig::not_equal(Self, Self) -> Bool
+#callsite(autofill(loc))
+pub fn SchemaConfig::resolve(config? : Self, draft? : Draft, assert_format? : Bool?, length_mode? : LengthMode, max_depth? : Int32, max_ref_hops? : Int32, max_errors? : Int32, max_regex_cache? : Int32, assert_content? : Bool, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
+pub fn SchemaConfig::to_repr(Self) -> @debug.Repr
+pub impl Default for SchemaConfig
+pub impl @moonknob.Mergeable for SchemaConfig
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Site {
@@ -132,9 +248,21 @@ pub fn Verdict::to_repr(Self) -> @debug.Repr
 // Type aliases
 
 // Traits
+pub(open) trait ContentDecoder {
+  fn decode(Self, String) -> Bytes?
+}
+
+pub(open) trait FormatChecker {
+  fn check(Self, String) -> Bool
+}
+
 pub(open) trait Keyword {
   fn name(Self) -> String
   fn judge(Self, @json.Json, @json.Json, Site) -> Verdict
+}
+
+pub(open) trait SchemaResolver {
+  fn resolve(Self, String) -> @json.Json?
 }
 
 pub(open) trait Vocabulary {

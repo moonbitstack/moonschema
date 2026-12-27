@@ -263,13 +263,55 @@ assert_eq(
 )
 ```
 
+## Policies, defaults, streaming faults, and content assertions
+
+`SchemaConfig` (merged via `@moonknob.Merge`) configures `draft`, `assert_format`, `length_mode`
+(`CodePoints`, `Graphemes` via `@moonucd/segment`, `Utf8Bytes`), `max_depth`, `max_ref_hops`,
+`max_errors`, `max_regex_cache`, and `assert_content`. Checked entry points (`check_valid`,
+`check_faults`, `validate`) raise `Exceeded` on depth, `$ref`-hop, or error-count overflow.
+
+- **Lazy external references:** implement `SchemaResolver` (or pass `MapResolver::new(...)`) to
+  resolve external `$ref` documents on demand with zero network or filesystem I/O.
+- **Custom formats:** register domain formats via `FormatRegistry` + `FormatChecker` (also
+  recognised by `v1`).
+- **Content vocabulary (§8):** pass `content=true` to assert `contentEncoding`
+  (`base64`, `base64url`, `quoted-printable`, or custom `ContentDecoder`), `contentMediaType`
+  (`application/json`), and recursive `contentSchema`.
+- **Defaults, annotations, streaming, and normalisation:** `apply_defaults` fills missing properties
+  and prefix items purely from winning branches; `annotations` extracts surviving §7.7 annotations;
+  `iter_faults` lazily yields faults in O(1) on early failures; `normalize` simplifies boolean
+  combinators.
+
+## Ahead-of-time compilation (`moonschema/aot`) and RFC 8927 JTD (`moonschema/jtd`)
+
+`moonbitstack/moonschema/aot` compiles any `Schema` into flat bytecode (`CompiledSchema`) with
+type bitmasks, precompiled regex slots, static `$ref` slot jumps, and zero-`OutputUnit` `Flag`
+evaluation — and emits standalone pure `.mbt` validator source via `CompiledSchema::to_mbt`.
+
+`moonbitstack/moonschema/jtd` implements IETF RFC 8927 JSON Type Definition: all eight mutually
+exclusive forms, linear-time `{ instance_path, schema_path }` validation, exact integer range
+bounds (`int8`..`uint32`), RFC 3339 timestamps, and lossless `to_json_schema()`.
+
+```moonbit
+let compiled = @aot.compile(
+  @moonschema.Schema::new(@json.loads("{ \"type\": \"integer\", \"minimum\": 1 }")),
+)
+assert_eq(compiled.valid(Json::number(7.0)), true)
+let generated = compiled.to_mbt(fn_name="validate_pos")
+assert_eq(generated.contains("pub fn validate_pos"), true)
+
+let jtd = @jtd.JtdSchema::new(
+  @json.loads("{ \"properties\": { \"port\": { \"type\": \"uint16\" } } }"),
+)
+assert_eq(jtd.valid(@json.loads("{\"port\": 8080}")), true)
+```
+
 ## What it will not do
 
-- **Fetch a remote `$ref`.** The seam is `remotes`; the caller fills it from wherever they keep them.
+- **Fetch a remote `$ref`.** The seams are `remotes` and `SchemaResolver`; the caller supplies documents from memory.
 - **Validate a schema against its metaschema.** A schema is read for what it says, not checked for
   whether it should have said it. `$schema` picks the version; the rest is the schema author's.
 - **Hyper-schema.** Links and media types are a different specification.
-- **Compile schemas to code.** Interpretation first; a measurement is the time to argue about it.
 
 ## Conformance
 
@@ -304,10 +346,12 @@ stale:
 <tr><td><code>v1/format</code></td><td>860</td><td>0</td></tr>
 <tr><td><code>draft2020-12/optional/format-assertion.json</code></td><td>4</td><td>0</td></tr>
 <tr><td><code>v1/optional/format-annotation.json</code></td><td>133</td><td>0</td></tr>
+<tr><td><code>aot bytecode parity, official suite</code></td><td>10,335</td><td>0</td></tr>
+<tr><td><code>rfc8927 jtd, schemas and instances</code></td><td>108</td><td>0</td></tr>
 <tr><td><code>outputs: draft2019-09</code></td><td>4</td><td>0</td></tr>
 <tr><td><code>outputs: draft2020-12</code></td><td>4</td><td>0</td></tr>
 <tr><td><code>differential, against two other implementations</code></td><td>676</td><td>0</td></tr>
-<tr><td><b>Total</b></td><td><b>11,019</b></td><td><b>0</b></td></tr>
+<tr><td><b>Total</b></td><td><b>21,462</b></td><td><b>0</b></td></tr>
 </table>
 <!-- conformance:end -->
 

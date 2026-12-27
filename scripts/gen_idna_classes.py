@@ -25,7 +25,8 @@ except ImportError:  # pragma: no cover - the message is the point
     sys.exit("gen_idna_classes.py needs the `idna` package: pip install idna")
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / "src" / "idna.mbt"
+OUT_ALLOWED = ROOT / "src" / "idna.mbt"
+OUT_DATA = ROOT / "src" / "idnadata.mbt"
 
 
 def ranges_of(points):
@@ -93,7 +94,7 @@ def main():
     }. Do not edit: run the script.
 
 """
-    parts = [
+    allowed_parts = [
         head,
         literal(
             "idna_allowed",
@@ -107,6 +108,9 @@ def main():
             "The join controls, which may only sit where RFC 5892 Appendix A "
             "says they may.",
         ),
+    ]
+    data_parts = [
+        head,
         literal(
             "idna_marks",
             of_categories({"Mn", "Mc", "Me"}),
@@ -135,8 +139,9 @@ def main():
             "non-joiner.",
         ),
     ]
-    OUT.write_text("\n".join(parts), encoding="utf-8", newline="\n")
-    print(f"{OUT.relative_to(ROOT)} written")
+    OUT_ALLOWED.write_text("\n".join(allowed_parts), encoding="utf-8", newline="\n")
+    OUT_DATA.write_text("\n".join(data_parts), encoding="utf-8", newline="\n")
+    print(f"{OUT_ALLOWED.relative_to(ROOT)} and {OUT_DATA.relative_to(ROOT)} written")
 
 
 if __name__ == "__main__":

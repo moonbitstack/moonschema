@@ -10,79 +10,6 @@
 // they say.
 
 ///|
-/// One result of one keyword: the output unit of §12.3.
-///
-/// `keyword_at` is the *evaluation path*, which is a JSON Pointer that goes
-/// through `$ref`; `absolute_at` is the *schema location*, which is the
-/// resource's own URI and a pointer into it and never goes through one. The two
-/// differ exactly when a reference was crossed, and a reader that has to fetch
-/// the keyword needs the second.
-#derive(Eq, Debug)
-pub(all) struct OutputUnit {
-  /// Whether this result is a pass.
-  valid : Bool
-  /// Where in the schema, following the walk that arrived.
-  keyword_at : String
-  /// The resource's canonical URI and a pointer into it, when it can be said.
-  absolute_at : String?
-  /// Where in the instance, as a JSON Pointer.
-  at : String
-  /// What went wrong, in one clause. A branch that only has children under it
-  /// has nothing of its own to say.
-  error : String?
-  /// What the keyword contributed, when it produced an annotation.
-  annotation : Json?
-  /// The results this one encloses.
-  children : Array[OutputUnit]
-}
-
-///|
-pub extend OutputUnit with Eq::{equal, not_equal}
-
-///|
-pub extend OutputUnit with Debug::{to_repr}
-
-///|
-/// What a validation came to, in the shape the caller asked for.
-///
-/// `units` is the whole of it: empty for `flag`, flat for `basic`, a pruned tree
-/// for `detailed`, and the tree the walk produced for `verbose`. [`Report::to_json`]
-/// writes it as §12.4's object, which is what a caller sends over a wire.
-#derive(Eq, Debug)
-pub(all) struct Report {
-  /// Whether the instance conformed.
-  valid : Bool
-  /// The results, nested as the format asks.
-  units : Array[OutputUnit]
-}
-
-///|
-pub extend Report with Eq::{equal, not_equal}
-
-///|
-pub extend Report with Debug::{to_repr}
-
-///|
-/// What a keyword contributes when it passes, which is its own value for the
-/// keywords that §10 calls annotations and nothing for the rest.
-fn annotation_of(keyword : String, value : Json) -> Json? {
-  match keyword {
-    "title"
-    | "description"
-    | "default"
-    | "deprecated"
-    | "readOnly"
-    | "writeOnly"
-    | "examples"
-    | "format"
-    | "contentEncoding"
-    | "contentMediaType"
-    | "contentSchema" => Some(value)
-    _ => None
-  }
-}
-
-///|
 /// Validate `instance` and answer in the format `output` names.
 ///
 /// ```moonbit check
@@ -102,8 +29,7 @@ pub fn Schema::report(
   output~ : Output = output,
 ) -> Report {
   let collected : Array[OutputUnit] = []
-  self.scope.clear()
-  self.scope.push(self.base)
+  self.reset_walk()
   let valid = self.check(
     self.root,
     self.base,
@@ -113,6 +39,48 @@ pub fn Schema::report(
     Some(collected),
     Marks::new(),
   )
+  self.build_report(valid, collected, output)
+}
+
+///|
+/// Validate `instance` into a [`Report`], raising [`Exceeded`] when a resource
+/// ceiling in [`SchemaConfig`] is breached.
+pub fn Schema::validate(
+  self : Schema,
+  instance : Json,
+  output~ : Output = output,
+) -> Report raise Exceeded {
+  let collected : Array[OutputUnit] = []
+  self.reset_walk()
+  let valid = self.check(
+    self.root,
+    self.base,
+    instance,
+    "",
+    "",
+    if output is Flag {
+      None
+    } else {
+      Some(collected)
+    },
+    Marks::new(),
+  )
+  match self.budget.exceeded {
+    Some(err) => raise err
+    None => self.build_report(valid, collected, output)
+  }
+}
+
+///|
+fn Schema::build_report(
+  self : Schema,
+  valid : Bool,
+  collected : Array[OutputUnit],
+  output : Output,
+) -> Report {
+  if output is Flag {
+    return { valid, units: [], }
+  }
   let placed = order(self.place(collected))
   let units = match output {
     Flag => []
@@ -358,51 +326,3 @@ fn Schema::absolute_of(self : Schema, path : String) -> String? {
   }
   Some(base + "#" + location)
 }
-
-///|
-/// The report as the object §12.4 describes.
-pub impl ToJson for Report with fn to_json(self) {
-  let out : Map[String, Json] = Map::Map([])
-  out["valid"] = Json::boolean(self.valid)
-  // Nested results are `errors` when the validation failed and `annotations`
-  // when it held: the plural, because a keyword may have both a result of its
-  // own and results under it.
-  if self.units.length() > 0 {
-    let key = if self.valid { "annotations" } else { "errors" }
-    out[key] = Json::array(self.units.map(fn(unit) { ToJson::to_json(unit) }))
-  }
-  Json::object(out)
-}
-
-///|
-pub impl ToJson for OutputUnit with fn to_json(self) {
-  let out : Map[String, Json] = Map::Map([])
-  out["valid"] = Json::boolean(self.valid)
-  out["keywordLocation"] = Json::string(self.keyword_at)
-  match self.absolute_at {
-    Some(location) => out["absoluteKeywordLocation"] = Json::string(location)
-    None => ()
-  }
-  out["instanceLocation"] = Json::string(self.at)
-  match self.error {
-    Some(message) => out["error"] = Json::string(message)
-    None => ()
-  }
-  match self.annotation {
-    Some(value) => out["annotation"] = value
-    None => ()
-  }
-  if self.children.length() > 0 {
-    let key = if self.valid { "annotations" } else { "errors" }
-    out[key] = Json::array(
-      self.children.map(fn(child) { ToJson::to_json(child) }),
-    )
-  }
-  Json::object(out)
-}
-
-///|
-pub extend Report with ToJson::{to_json}
-
-///|
-pub extend OutputUnit with ToJson::{to_json}

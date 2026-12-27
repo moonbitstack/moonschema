@@ -122,8 +122,9 @@ fn main {
   let remotes = load_remotes()
   let mut total = 0
   let mut wrong = 0
+  let aot_tally : Tally = { passed: 0, failed: 0, first: [] }
   for run in runs {
-    let tally = measure(run, remotes)
+    let tally = measure(run, remotes, aot_tally)
     total = total + tally.passed + tally.failed
     wrong = wrong + tally.failed
     println(
@@ -137,6 +138,33 @@ fn main {
     for line in tally.first {
       println("    " + line)
     }
+  }
+  total = total + aot_tally.passed + aot_tally.failed
+  wrong = wrong + aot_tally.failed
+  println(
+    "aot bytecode parity, official suite".pad_start(40, ' ') +
+    ": " +
+    aot_tally.passed.to_string() +
+    " passed, " +
+    aot_tally.failed.to_string() +
+    " failed",
+  )
+  for line in aot_tally.first {
+    println("    " + line)
+  }
+  let jtd_tally = measure_jtd()
+  total = total + jtd_tally.passed + jtd_tally.failed
+  wrong = wrong + jtd_tally.failed
+  println(
+    "rfc8927 jtd, schemas and instances".pad_start(40, ' ') +
+    ": " +
+    jtd_tally.passed.to_string() +
+    " passed, " +
+    jtd_tally.failed.to_string() +
+    " failed",
+  )
+  for line in jtd_tally.first {
+    println("    " + line)
   }
   for outputs in output_runs {
     let tally = measure_outputs(outputs.0, outputs.1, remotes)
@@ -196,8 +224,8 @@ fn label(run : Run) -> String {
 }
 
 ///|
-/// Every case of one run, run.
-fn measure(run : Run, remotes : Map[String, Json]) -> Tally {
+/// Every case of one run, run against both interpreter and compiled AOT bytecode.
+fn measure(run : Run, remotes : Map[String, Json], aot : Tally) -> Tally {
   let tally = { passed: 0, failed: 0, first: [], }
   let root = suite + "/tests/" + run.directory
   let files = match run.file {
@@ -251,6 +279,7 @@ fn measure(run : Run, remotes : Map[String, Json]) -> Tally {
           continue
         }
       }
+      let compiled = @aot.compile(validator)
       for instance in cases {
         guard instance is Object(one) else { continue }
         let wanted = one.get("valid") is Some(True)
@@ -276,6 +305,29 @@ fn measure(run : Run, remotes : Map[String, Json]) -> Tally {
               wanted.to_string() +
               ", got " +
               got.to_string(),
+            )
+          }
+        }
+        let got_aot = compiled.valid(data)
+        if got_aot == got && got_aot == wanted {
+          aot.passed = aot.passed + 1
+        } else {
+          aot.failed = aot.failed + 1
+          if aot.first.length() < 80 {
+            aot.first.push(
+              label(run) +
+              " / " +
+              file +
+              " / " +
+              title +
+              " / " +
+              text_of(one.get("description")) +
+              ": aot=" +
+              got_aot.to_string() +
+              ", interp=" +
+              got.to_string() +
+              ", want=" +
+              wanted.to_string(),
             )
           }
         }

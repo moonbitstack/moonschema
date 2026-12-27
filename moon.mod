@@ -1,6 +1,6 @@
 name = "moonbitstack/moonschema"
 
-version = "0.4.2"
+version = "0.5.0"
 
 readme = "README.md"
 
@@ -19,6 +19,12 @@ keywords = [
   "draft-07",
   "draft-2019-09",
   "draft-2020-12",
+  "draft-v1",
+  "jtd",
+  "rfc8927",
+  "json-type-definition",
+  "aot",
+  "bytecode",
   "openapi",
   "json",
   "format",
@@ -27,13 +33,16 @@ keywords = [
   "jsonschema-rs",
 ]
 
-description = "JSON Schema validation for MoonBit, draft-04 through v1: four output formats, nineteen format names, and vocabularies from outside."
+description = "JSON Schema (draft-04 through v1) and RFC 8927 JTD validation, AOT bytecode/codegen, content vocabulary, and resource-bounded evaluation."
 
 source = "src"
 
 import {
-  "moonbitstack/moondate@0.4.0",
-  "moonbitstack/moonregex@0.3.0",
+  "moonbitstack/moondate@0.5.0",
+  "moonbitstack/moonregex@0.4.0",
   "moonbitstack/moonurl@0.4.2",
   "moonbitstack/moonjson@0.7.0",
+  "moonbitstack/moonknob@0.5.0",
+  "moonbitstack/moonucd@0.4.0",
+  "moonbitstack/moonast@0.6.0",
 }

@@ -1,9 +1,8 @@
 // Copyright 2026 Leo Cheng
 // SPDX-License-Identifier: Apache-2.0
 
-// The validator. A schema is read as the `Json` it is — there is no compilation
-// step, by the decision recorded in the README — and an instance is walked
-// against it keyword by keyword.
+// The validator. A schema is read as the `Json` it is, and an instance is walked
+// against it keyword by keyword — or compiled ahead of time via `moonschema/aot`.
 //
 // Every keyword of every version lives in one `check`, switched on the draft
 // where the versions differ, because that is what the versions are: one language
@@ -96,6 +95,10 @@ struct Schema {
   /// Whether `format` asserts rather than annotates: on when the dialect's
   /// metaschema says so, or when the caller asked for it.
   asserts_format : Bool
+  /// Whether §8 `contentEncoding`/`contentMediaType`/`contentSchema` assert.
+  asserts_content : Bool
+  /// Merged policy knobs and resource ceilings.
+  config : SchemaConfig
   base : String
   /// Every `$id`, `$anchor` and `$dynamicAnchor` in reach, by absolute URI.
   ids : Map[String, Json]
@@ -103,21 +106,27 @@ struct Schema {
   /// the anchor's name. A `$recursiveAnchor` is the anchor whose name is empty.
   dynamic : Map[String, Map[String, Json]]
   /// The base in effect *outside* each node a reference can land on, by the
-  /// same URI the reference resolves to. A target's own `$id` is applied by the
-  /// validator when it reads it, so what is remembered here is the base before
-  /// that — otherwise a relative `$id` would be applied twice.
+  /// same URI the reference resolves to.
   outer : Map[String, String]
-  /// Each pattern as it was read, so a class of a few thousand ranges is built
-  /// once rather than once per member of every instance. `None` is a pattern
-  /// the engine could not read.
+  /// Each pattern as it was read, bounded by `config.max_regex_cache`.
   patterns : Map[String, @moonregex.Pattern?]
-  /// The resources evaluation has entered, outermost first. A `$dynamicRef`
-  /// resolves against this and not against where it was written, which is the
-  /// whole of what makes it dynamic.
+  /// The resources evaluation has entered, outermost first.
   scope : Array[String]
   /// The keywords a dialect outside this library brings, by name, and whether
-  /// each asserts or only annotates — which is what `$vocabulary` decides.
+  /// each asserts or only annotates.
   extra : Map[String, (&Keyword, Bool)]
+  /// Optional lazy zero-I/O resolver for external `$ref` documents.
+  resolver : &SchemaResolver?
+  /// External URIs already queried against `resolver` that returned `None`.
+  resolved_miss : Set[String]
+  /// Custom `format` assertions registered outside this library.
+  formats : FormatRegistry
+  /// Custom `contentEncoding` decoders registered outside this library.
+  decoders : ContentRegistry
+  /// Original remotes supplied at construction (preserved across `normalize`).
+  remotes : Map[String, Json]
+  /// Runtime depth, `$ref`-hop, and error-count budget for the current walk.
+  mut budget : Budget
 }
 
 ///|
@@ -147,26 +156,47 @@ struct Schema {
 ///   assert_eq(schema.valid(@json.loads("{}")), false)
 /// }
 /// ```
+///
+/// `config` supplies policy knobs and resource ceilings merged through
+/// `@moonknob.Merge` (`Preset < SchemaConfig < Flat`). `resolver` provides lazy
+/// side-effect-free lookup for external `$ref` URIs beyond `remotes`. `formats`
+/// and `decoders` plug in custom `format` checkers and `contentEncoding`
+/// decoders; `content=true` enables §8 content vocabulary assertion.
 pub fn Schema::new(
   document : Json,
-  draft~ : Draft = draft,
+  draft? : Draft,
   remotes~ : Map[String, Json] = Map::Map([]),
   format? : Bool,
   registry~ : Registry = registry,
+  config? : SchemaConfig,
+  resolver? : &SchemaResolver,
+  formats~ : FormatRegistry = format_registry,
+  decoders~ : ContentRegistry = content_registry,
+  content? : Bool,
 ) -> Schema raise Refused {
-  let mut version = draft
-  // Every keyword this validates with is in the validation vocabulary. A
-  // metaschema that does not declare that vocabulary is asking for the rest of
-  // the keywords to be read as annotations, and a validator that asserted them
-  // anyway would refuse instances the schema's own author allows.
+  let base_cfg = match config {
+    Some(c) => c
+    None => schema_config
+  }
+  let format_override : Bool?? = match format {
+    Some(wanted) => Some(Some(wanted))
+    None => None
+  }
+  let merged_cfg = SchemaConfig::resolve(
+    config=base_cfg,
+    draft?,
+    assert_format?=format_override,
+    assert_content?=content,
+  )
+  let mut version = merged_cfg.draft
   let mut asserts = true
-  let mut asserts_format = draft.asserts_format()
+  let mut asserts_format = version.asserts_format()
   let declared : Map[String, Bool] = Map::Map([])
   match document {
     Object(members) =>
       match members.get("$schema") {
         Some(String(uri)) => {
-          let dialect = Dialect::of(uri, remotes)
+          let dialect = Dialect::of(uri, remotes, resolver)
           version = dialect.draft
           asserts = dialect.asserts
           asserts_format = dialect.asserts_format
@@ -178,9 +208,6 @@ pub fn Schema::new(
       }
     _ => ()
   }
-  // The keywords the caller's registry holds, for the vocabularies this document
-  // asks for. A required vocabulary nobody holds is a document that cannot be
-  // read as it says it is written.
   let extra : Map[String, (&Keyword, Bool)] = Map::Map([])
   for vocabulary, wanted in declared {
     match registry.get(vocabulary) {
@@ -202,17 +229,16 @@ pub fn Schema::new(
       }
     _ => ""
   }
-  let schema = {
+  let schema : Schema = {
     root: document,
     draft: version,
     asserts,
-    // The version's own answer unless the caller overrode it: a document is
-    // more specific than a setting, and a setting is more specific than the
-    // version's default.
-    asserts_format: match format {
+    asserts_format: match merged_cfg.assert_format {
       Some(wanted) => wanted
       None => asserts_format
     },
+    asserts_content: merged_cfg.assert_content,
+    config: merged_cfg,
     base,
     ids: Map::Map([]),
     outer: Map::Map([]),
@@ -220,15 +246,28 @@ pub fn Schema::new(
     patterns: Map::Map([]),
     scope: [],
     extra,
+    resolver,
+    resolved_miss: Set::Set([]),
+    formats,
+    decoders,
+    remotes,
+    budget: Budget::new(merged_cfg),
   }
-  schema.index(document, base, base, "")
+  schema.index(document, base, base, "", 0)
   for uri, remote in remotes {
     let remote_base = split_fragment(uri).0
     schema.ids[remote_base] = remote
     schema.outer[remote_base] = remote_base
-    schema.index(remote, remote_base, remote_base, "")
+    schema.index(remote, remote_base, remote_base, "", 0)
   }
   schema
+}
+
+///|
+fn Schema::reset_walk(self : Schema) -> Unit {
+  self.scope.clear()
+  self.scope.push(self.base)
+  self.budget = Budget::new(self.config)
 }
 
 ///|
@@ -245,9 +284,22 @@ pub fn Schema::new(
 /// }
 /// ```
 pub fn Schema::valid(self : Schema, instance : Json) -> Bool {
-  self.scope.clear()
-  self.scope.push(self.base)
+  self.reset_walk()
   self.check(self.root, self.base, instance, "", "", None, Marks::new())
+}
+
+///|
+/// Like [`Schema::valid`], but raises [`Exceeded`] if `max_depth` or
+/// `max_ref_hops` in [`SchemaConfig`] is breached.
+pub fn Schema::check_valid(
+  self : Schema,
+  instance : Json,
+) -> Bool raise Exceeded {
+  let ok = self.valid(instance)
+  match self.budget.exceeded {
+    Some(err) => raise err
+    None => ok
+  }
 }
 
 ///|
@@ -273,8 +325,7 @@ pub fn Schema::valid(self : Schema, instance : Json) -> Bool {
 /// ```
 pub fn Schema::faults(self : Schema, instance : Json) -> Array[Fault] {
   let collected : Array[OutputUnit] = []
-  self.scope.clear()
-  self.scope.push(self.base)
+  self.reset_walk()
   self.check(
     self.root,
     self.base,
@@ -285,12 +336,23 @@ pub fn Schema::faults(self : Schema, instance : Json) -> Array[Fault] {
     Marks::new(),
   )
   |> ignore
-  // Every reason, in the order the walk found them: a branch node says only
-  // that something under it failed, and a caller asking for reasons wants the
-  // leaves that failed.
   let faults : Array[Fault] = []
   gather_reasons(collected, faults)
   faults
+}
+
+///|
+/// Like [`Schema::faults`], but raises [`Exceeded`] if `max_depth`,
+/// `max_ref_hops`, or `max_errors` in [`SchemaConfig`] is breached.
+pub fn Schema::check_faults(
+  self : Schema,
+  instance : Json,
+) -> Array[Fault] raise Exceeded {
+  let faults = self.faults(instance)
+  match self.budget.exceeded {
+    Some(err) => raise err
+    None => faults
+  }
 }
 
 ///|
@@ -322,379 +384,4 @@ fn last_step(path : String) -> String {
     }
   }
   unescape(text[start:].to_owned())
-}
-
-// ------------------------------------------------------------------ annotation
-
-///|
-/// What a schema evaluated, which is what `unevaluatedProperties` and
-/// `unevaluatedItems` ask their neighbours about (2019-09 §9.3.2.4).
-priv struct Marks {
-  /// The members an applicator validated.
-  props : Set[String]
-  /// The item positions one validated.
-  idx : Set[Int32]
-  /// Whether one validated every item there is, however many arrive.
-  mut all_items : Bool
-}
-
-///|
-fn Marks::new() -> Marks {
-  { props: Set::Set([]), idx: Set::Set([]), all_items: false, }
-}
-
-///|
-/// Take in what a sibling applicator evaluated, which only happens when that
-/// applicator validated: a failed branch annotates nothing.
-fn Marks::take(self : Marks, other : Marks) -> Unit {
-  for name in other.props {
-    self.props.insert(name)
-  }
-  for index in other.idx {
-    self.idx.insert(index)
-  }
-  if other.all_items {
-    self.all_items = true
-  }
-}
-
-// ------------------------------------------------------------------- the walk
-
-///|
-/// Index every `$id`, `$anchor` and `$dynamicAnchor` the document holds, so a
-/// `$ref` has somewhere to land.
-fn Schema::index(
-  self : Schema,
-  node : Json,
-  base : String,
-  document : String,
-  path : String,
-) -> Unit raise Refused {
-  guard node is Object(members) else { return }
-  // Every node is addressable by a pointer into the document it is in, and the
-  // base outside it is what a reference landing there resolves against.
-  self.outer[document + "#" + path] = base
-  let mut here = base
-  let id_keyword = if self.draft == Draft4 { "id" } else { "$id" }
-  match members.get(id_keyword) {
-    Some(String(id)) => {
-      let resolved = resolve(here, id)
-      // Before 2019-09 an `$id` that is only a fragment is how an anchor was
-      // written; from 2019-09 that is `$anchor` and an `$id` names a document.
-      let (named, fragment) = split_fragment(resolved)
-      if fragment != "" {
-        self.ids[named + "#" + fragment] = node
-        self.outer[named + "#" + fragment] = base
-      } else {
-        here = named
-        self.ids[named] = node
-        self.outer[named] = base
-      }
-    }
-    _ => ()
-  }
-  match members.get("$anchor") {
-    Some(String(anchor)) => {
-      self.ids[here + "#" + anchor] = node
-      self.outer[here + "#" + anchor] = base
-    }
-    _ => ()
-  }
-  match members.get("$dynamicAnchor") {
-    Some(String(anchor)) => {
-      self.ids[here + "#" + anchor] = node
-      self.outer[here + "#" + anchor] = base
-      self.anchor_dynamic(here, anchor, node)
-    }
-    _ => ()
-  }
-  match members.get("$recursiveAnchor") {
-    Some(True) => self.anchor_dynamic(here, "", node)
-    _ => ()
-  }
-  // v1 makes an unknown format a schema this cannot read: `format` asserts
-  // there, and an assertion nobody can make is not one to skip over silently.
-  if self.draft == V1 {
-    match members.get("format") {
-      Some(String(name)) =>
-        if !known_format(name) {
-          raise Broken(at=step(path, "format"), why="no such format: " + name)
-        }
-      _ => ()
-    }
-  }
-  for keyword, value in members {
-    match keyword {
-      "additionalProperties"
-      | "additionalItems"
-      | "contains"
-      | "propertyNames"
-      | "not"
-      | "if"
-      | "then"
-      | "else"
-      | "unevaluatedItems"
-      | "unevaluatedProperties"
-      | "contentSchema"
-      | "items" =>
-        match value {
-          Array(schemas) =>
-            for i = 0; i < schemas.length(); i = i + 1 {
-              self.index(
-                schemas[i],
-                here,
-                document,
-                step(step(path, keyword), i.to_string()),
-              )
-            }
-          _ => self.index(value, here, document, step(path, keyword))
-        }
-      "allOf" | "anyOf" | "oneOf" | "prefixItems" =>
-        match value {
-          Array(schemas) =>
-            for i = 0; i < schemas.length(); i = i + 1 {
-              self.index(
-                schemas[i],
-                here,
-                document,
-                step(step(path, keyword), i.to_string()),
-              )
-            }
-          _ => ()
-        }
-      "properties"
-      | "patternProperties"
-      | "$defs"
-      | "definitions"
-      | "dependentSchemas"
-      | "dependencies" =>
-        match value {
-          Object(schemas) =>
-            for name, schema in schemas {
-              self.index(
-                schema,
-                here,
-                document,
-                step(step(path, keyword), name),
-              )
-            }
-          _ => ()
-        }
-      // Two levels of names, and a schema under the pair: a property, the value
-      // it may hold, and what the instance must be when it holds it.
-      "propertyDependencies" =>
-        match value {
-          Object(by_value) =>
-            for name, choices in by_value {
-              match choices {
-                Object(schemas) =>
-                  for held, schema in schemas {
-                    self.index(
-                      schema,
-                      here,
-                      document,
-                      step(step(step(path, keyword), name), held),
-                    )
-                  }
-                _ => ()
-              }
-            }
-          _ => ()
-        }
-      _ => ()
-    }
-  }
-}
-
-///|
-/// The subschema a reference names, or `None` when nothing is there.
-fn Schema::follow(
-  self : Schema,
-  base : String,
-  reference : String,
-) -> (Json, String)? {
-  let resolved = resolve(base, reference)
-  let (document, fragment) = split_fragment(resolved)
-  if fragment.has_prefix("/") || fragment == "" {
-    // A pointer into whichever document the reference names.
-    let root = if document == self.base || document == "" {
-      Some(self.root)
-    } else {
-      self.ids.get(document)
-    }
-    match root {
-      Some(found) =>
-        match pointer(found, fragment) {
-          Some(node) =>
-            Some(
-              (
-                node,
-                self.outside(resolved, document + "#" + fragment, document),
-              ),
-            )
-          None => None
-        }
-      None =>
-        match self.ids.get(resolved) {
-          Some(node) =>
-            Some(
-              (
-                node,
-                self.outside(resolved, document + "#" + fragment, document),
-              ),
-            )
-          None => None
-        }
-    }
-  } else {
-    match self.ids.get(resolved) {
-      Some(found) =>
-        Some(
-          (found, self.outside(resolved, document + "#" + fragment, document)),
-        )
-      // An anchor written against a document that named no `$id` of its own.
-      None =>
-        match self.ids.get("#" + fragment) {
-          Some(found) =>
-            Some(
-              (found, self.outside("#" + fragment, "#" + fragment, document)),
-            )
-          None => None
-        }
-    }
-  }
-}
-
-///|
-/// The base in effect outside the node an address names.
-///
-/// A node is addressable two ways — by the URI its own `$id` gave it, and by a
-/// pointer into the document it sits in — and only one of them is recorded when
-/// the node has an `$id`. Both are tried, because a reference may arrive either
-/// way, and the answer has to be the base *outside* the node: applying its own
-/// `$id` is the validator's job, and doing it twice moves the resource.
-fn Schema::outside(
-  self : Schema,
-  named : String,
-  pointed : String,
-  fallback : String,
-) -> String {
-  match self.outer.get(named) {
-    Some(base) => base
-    None =>
-      match self.outer.get(pointed) {
-        Some(base) => base
-        None => fallback
-      }
-  }
-}
-
-///|
-/// Record a dynamic anchor under the resource it belongs to.
-fn Schema::anchor_dynamic(
-  self : Schema,
-  resource : String,
-  anchor : String,
-  node : Json,
-) -> Unit {
-  match self.dynamic.get(resource) {
-    Some(anchors) => anchors[anchor] = node
-    None => {
-      let anchors : Map[String, Json] = Map::Map([])
-      anchors[anchor] = node
-      self.dynamic[resource] = anchors
-    }
-  }
-}
-
-///|
-/// The schema a dynamic anchor names, taken from the outermost resource in the
-/// current dynamic scope that has one by that name (2020-12 §8.2.3.2, v1 §8.2.3.2).
-///
-/// The resource comes back with it: an anchor's base is the resource it is in,
-/// not the one the reference was written in, and the two differ exactly when the
-/// dynamic scope is doing its job.
-fn Schema::outermost(self : Schema, anchor : String) -> (Json, String)? {
-  for resource in self.scope {
-    match self.dynamic.get(resource) {
-      Some(anchors) =>
-        match anchors.get(anchor) {
-          Some(found) => return Some((found, resource))
-          None => ()
-        }
-      None => ()
-    }
-  }
-  None
-}
-
-///|
-/// What a metaschema says about the document read against it: the version, which
-/// of the two vocabularies that change behaviour it declares, and everything it
-/// declares, for the vocabularies this library does not own.
-priv struct Dialect {
-  draft : Draft
-  /// Whether the validation vocabulary is in force.
-  asserts : Bool
-  /// Whether the format-assertion vocabulary is.
-  asserts_format : Bool
-  /// The `$vocabulary` as written: URI to whether it is required.
-  declared : Map[String, Bool]
-}
-
-///|
-/// A URI this does not know is looked for among the documents the caller fed:
-/// a custom metaschema is a document like any other, and what it says about
-/// itself — the version it is written against, the vocabularies it declares —
-/// is read from it. A URI that is neither known nor fed is refused, because a
-/// document written against something nobody can read is not one to guess at.
-fn Dialect::of(
-  uri : String,
-  remotes : Map[String, Json],
-) -> Dialect raise Refused {
-  match Draft::of(uri[:]) {
-    // A version this knows is its own dialect: nothing outside is in force
-    // unless the caller's registry is asked for by a metaschema.
-    Some(named) =>
-      {
-        draft: named,
-        asserts: true,
-        asserts_format: named.asserts_format(),
-        declared: Map::Map([]),
-      }
-    None =>
-      match remotes.get(split_fragment(uri).0) {
-        Some(Object(meta)) => {
-          let parent = match meta.get("$schema") {
-            Some(String(found)) => Dialect::of(found, remotes)
-            _ => raise Unknown(uri)
-          }
-          let mut asserts = true
-          // A dialect that names the assertion vocabulary asserts `format`,
-          // whether the entry beside it is `true` or `false`: the boolean is
-          // advice for readers that do not know the vocabulary, and this one
-          // does.
-          let mut format = parent.asserts_format
-          let declared : Map[String, Bool] = Map::Map([])
-          match meta.get("$vocabulary") {
-            Some(Object(written)) => {
-              asserts = false
-              format = false
-              for vocabulary, wanted in written {
-                declared[vocabulary] = wanted is True
-                if vocabulary.has_suffix("/vocab/validation") && wanted is True {
-                  asserts = true
-                }
-                if vocabulary.has_suffix("/vocab/format-assertion") {
-                  format = true
-                }
-              }
-            }
-            _ => ()
-          }
-          { draft: parent.draft, asserts, asserts_format: format, declared, }
-        }
-        _ => raise Unknown(uri)
-      }
-  }
 }

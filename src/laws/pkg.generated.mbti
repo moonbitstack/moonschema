@@ -2,9 +2,19 @@
 package "moonbitstack/moonschema/laws"
 
 // Values
+pub fn law_depth_budget_terminates(Int32, Int32) -> Bool
+
 pub fn law_exclusive_implies_inclusive(Int32, Int32, Int32) -> Bool
 
+pub fn law_interval_empty_decidable(Int32, Int32, Int32, Bool, Bool) -> Bool
+
+pub fn law_jtd_forms_exclusive(Int32, Int32, Int32, Int32, Int32, Int32, Int32) -> Bool
+
 pub fn law_length_bounds(Int32, Int32, Int32) -> Bool
+
+pub fn law_marks_union_monotone(Bool, Bool, Bool) -> Bool
+
+pub fn law_ref_hop_terminates(Int32, Int32) -> Bool
 
 // Errors
 

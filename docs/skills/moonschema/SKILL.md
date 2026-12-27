@@ -1,21 +1,24 @@
 ---
 name: moonschema
-description: "Validate a JSON document against a JSON Schema in MoonBit, draft-04 through v1, with the four output formats of the specification, format assertion, and vocabularies defined outside the library. Use it to answer whether an instance conforms, and to say where it does not."
+description: "Validate JSON documents against JSON Schema (draft-04 through v1) and RFC 8927 JTD in MoonBit, with AOT bytecode compilation, standalone `.mbt` codegen, four output formats, content decoding, pure default materialisation, streaming faults, and resource budgets."
 ---
 
 # moonschema
 
-`moon add moonbitstack/moonschema`. One package, `@moonschema`, and `moonbitlang/core/json` for the
-`Json` values it reads and writes.
+`moon add moonbitstack/moonschema`. Three user-facing packages: `@moonschema` (root interpreter,
+reports, policies, content vocabulary, defaults, streaming faults), `@aot` (`moonbitstack/moonschema/aot`,
+flat bytecode & standalone `.mbt` codegen), and `@jtd` (`moonbitstack/moonschema/jtd`, RFC 8927 JTD).
 
 ```moonbit
 import {
   "moonbitstack/moonschema",
+  "moonbitstack/moonschema/aot",
+  "moonbitstack/moonschema/jtd",
   "moonbitlang/core/json",
 }
 ```
 
-A schema is a `Json` tree: this package does not parse JSON, and it opens no sockets.
+A schema is a `Json` tree: this module never opens sockets or reads files.
 
 ## Ask whether an instance conforms
 
@@ -51,20 +54,61 @@ assert_eq(report.units[0].keyword_at, "/required")
 assert_eq(report.units[0].at, "")
 ```
 
-## Hand over the documents a `$ref` may reach
+## Hand over external documents without I/O
 
-Nothing is fetched. A reference to another document resolves only when the caller passes that
-document in `remotes`, keyed by the URI the reference names; one that lands nowhere is a fault.
+Nothing is fetched. Pass static documents in `remotes`, or implement `SchemaResolver` (such as
+`MapResolver`) for lazy, side-effect-free lookup of external `$ref` URIs.
 
 ```moonbit
 let remote = @json.loads("{ \"$ref\": \"https://example.test/int\" }")
 let fed = @moonschema.Schema::new(
   remote,
-  remotes={
+  resolver=@moonschema.MapResolver::new({
     "https://example.test/int": @json.loads("{ \"type\": \"integer\" }"),
-  },
+  }),
 )
 assert_eq(fed.valid(Json::number(2.0)), true)
+```
+
+## Policies, defaults, streaming faults, and content assertions
+
+- `SchemaConfig` (merged via `@moonknob.Merge`) configures `draft`, `assert_format`, `length_mode`
+  (`CodePoints`, `Graphemes` via `@moonucd/segment`, `Utf8Bytes`), `max_depth`, `max_ref_hops`,
+  `max_errors`, `max_regex_cache`, and `assert_content`. Checked entry points (`check_valid`,
+  `check_faults`, `validate`) raise `Exceeded` when a resource ceiling is hit.
+- `FormatRegistry` + `FormatChecker` register custom `format` assertions (recognised under `v1` too).
+- `content=true` asserts §8 `contentEncoding` (`base64`/`base64url`/`quoted-printable` + custom
+  `ContentDecoder`), `contentMediaType` (`application/json`), and recursive `contentSchema`.
+- `apply_defaults` returns a new `Json` with defaults filled solely from winning branches;
+  `annotations` collects surviving §7.7 annotations; `iter_faults` lazily streams faults in $O(1)$
+  for early failures; `normalize` simplifies boolean combinators.
+
+```moonbit
+let cfg = @moonschema.SchemaConfig::resolve(
+  length_mode=Graphemes,
+  max_depth=64,
+  max_ref_hops=32,
+)
+let bounded = @moonschema.Schema::new(
+  @json.loads("{ \"type\": \"string\", \"maxLength\": 1 }"),
+  config=cfg,
+)
+assert_eq(bounded.check_valid(Json::string("\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}")), true)
+```
+
+## Compile hot schemas (`moonschema/aot`) and RFC 8927 JTD (`moonschema/jtd`)
+
+```moonbit
+let compiled = @aot.compile(
+  @moonschema.Schema::new(@json.loads("{ \"type\": \"integer\", \"minimum\": 1 }")),
+)
+assert_eq(compiled.valid(Json::number(7.0)), true)
+let generated_mbt = compiled.to_mbt(fn_name="check_pos")
+assert_eq(generated_mbt.contains("pub fn check_pos"), true)
+
+let jtd = @jtd.JtdSchema::new(@json.loads("{ \"properties\": { \"id\": { \"type\": \"uint32\" } } }"))
+assert_eq(jtd.valid(@json.loads("{\"id\": 42}")), true)
+assert_eq(jtd.validate(@json.loads("{\"id\": -1}"))[0].instance_pointer(), "/id")
 ```
 
 ## Rules that catch people out
@@ -74,16 +118,13 @@ assert_eq(fed.valid(Json::number(2.0)), true)
 - **`format` is an annotation before v1.** Turn it into an assertion with `format=true`, which
   outranks the dialect, or let the dialect's metaschema declare the format-assertion vocabulary. v1
   asserts it unasked.
-- **`valid` stops at the first refusal; `faults` keeps every reason.** Asking for both pays for both.
+- **`valid` stops at the first refusal; `faults` keeps every reason; `iter_faults` pulls lazily.**
 - **`schema_at` is the route the walk took, not where the keyword is defined.** A fault reached
   through a reference reports `/properties/port/$ref/maximum`, and `absolute_at` on an output unit is
   the one that names the resource.
-- **A fault's `keyword` is the last step of its `schema_at`, unescaped.** Read either one and you have
-  the other: `/properties/port/$ref/maximum` is `maximum`, and a property named `a/b` appears in the
-  path as `a~1b`. Nothing else has to be consulted to say which keyword refused an instance.
 - **A vocabulary from outside must be registered and asked for.** `Registry::add` refuses a name a
   built-in keyword answers to or one another vocabulary already claimed, and a document whose
   metaschema requires a vocabulary nobody holds raises `Refused` instead of half-reading.
 - **`unevaluatedProperties` and `unevaluatedItems` see annotations from branches that succeeded.**
-  A schema that puts a failing `anyOf` branch's annotations to work will refuse more than expected;
-  that is the specification, not an omission here.
+- **Keep `moonast` isolated to `moonschema/aot`.** Import `moonbitstack/moonschema` or
+  `moonbitstack/moonschema/jtd` alone when you do not need AOT code generation.

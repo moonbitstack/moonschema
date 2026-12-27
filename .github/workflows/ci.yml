@@ -105,6 +105,7 @@ jobs:
       - name: the whole suite, every version
         run: |
           moon update
+          VER=$(grep '^version' moon.mod | head -n1 | cut -d'"' -f2)
           printf '%s\n' \
             'members = [' \
             '  ".",' \
@@ -115,9 +116,9 @@ jobs:
             'version = "0.1.0"' \
             'license = "Apache-2.0"' \
             'import {' \
-            '  "moonbitstack/moonschema@0.4.0",' \
+            "  \"moonbitstack/moonschema@${VER}\"," \
             '  "moonbitlang/x@0.5.7",' \
-            '  "moonbitstack/moonjson@0.6.0",' \
+            '  "moonbitstack/moonjson@0.7.0",' \
             '}' > gate/moon.mod
           (cd gate && moon run . --target native > ../gate.log)
           cat gate.log

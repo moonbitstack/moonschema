@@ -1,0 +1,103 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonschema/jtd"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror JtdRefused {
+  InvalidSchema(at~ : String, why~ : String)
+}
+pub fn JtdRefused::equal(Self, Self) -> Bool
+pub fn JtdRefused::not_equal(Self, Self) -> Bool
+pub fn JtdRefused::output(Self, &Logger) -> Unit
+pub fn JtdRefused::to_repr(Self) -> @debug.Repr
+pub fn JtdRefused::to_string(Self) -> String
+pub impl Show for JtdRefused
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct JtdError {
+  instance_path : Array[String]
+  schema_path : Array[String]
+}
+pub fn JtdError::equal(Self, Self) -> Bool
+pub fn JtdError::instance_pointer(Self) -> String
+pub fn JtdError::not_equal(Self, Self) -> Bool
+pub fn JtdError::output(Self, &Logger) -> Unit
+pub fn JtdError::schema_pointer(Self) -> String
+pub fn JtdError::to_json(Self) -> @json.Json
+pub fn JtdError::to_repr(Self) -> @debug.Repr
+pub fn JtdError::to_string(Self) -> String
+pub impl Show for JtdError
+pub impl @json.ToJson for JtdError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum JtdForm {
+  Empty
+  Ref(String)
+  Type(JtdType)
+  Enum(Array[String])
+  Elements(JtdNode)
+  Properties(required~ : Map[String, JtdNode], optional~ : Map[String, JtdNode], additional~ : Bool, has_required~ : Bool)
+  Values(JtdNode)
+  Discriminator(tag~ : String, mapping~ : Map[String, JtdNode])
+}
+pub fn JtdForm::equal(Self, Self) -> Bool
+pub fn JtdForm::not_equal(Self, Self) -> Bool
+pub fn JtdForm::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JtdNode {
+  form : JtdForm
+  nullable : Bool
+  metadata : Map[String, @json.Json]?
+}
+pub fn JtdNode::equal(Self, Self) -> Bool
+pub fn JtdNode::not_equal(Self, Self) -> Bool
+pub fn JtdNode::to_repr(Self) -> @debug.Repr
+
+type JtdSchema
+pub fn JtdSchema::definitions(Self) -> Map[String, JtdNode]
+pub fn JtdSchema::new(@json.Json, max_depth? : Int32) -> Self raise JtdRefused
+pub fn JtdSchema::root(Self) -> JtdNode
+pub fn JtdSchema::to_json_schema(Self) -> @json.Json
+pub fn JtdSchema::valid(Self, @json.Json, max_depth? : Int32) -> Bool
+pub fn JtdSchema::validate(Self, @json.Json, max_depth? : Int32, max_errors? : Int32) -> Array[JtdError]
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum JtdType {
+  Boolean
+  Float32
+  Float64
+  Int8
+  Uint8
+  Int16
+  Uint16
+  Int32
+  Uint32
+  String
+  Timestamp
+}
+pub fn JtdType::compare(Self, Self) -> Int32
+pub fn JtdType::equal(Self, Self) -> Bool
+pub fn JtdType::ge(Self, Self) -> Bool
+pub fn JtdType::gt(Self, Self) -> Bool
+pub fn JtdType::hash(Self) -> Int32
+pub fn JtdType::hash_combine(Self, Hasher) -> Unit
+pub fn JtdType::le(Self, Self) -> Bool
+pub fn JtdType::lt(Self, Self) -> Bool
+pub fn JtdType::not_equal(Self, Self) -> Bool
+pub fn JtdType::output(Self, &Logger) -> Unit
+pub fn JtdType::to_repr(Self) -> @debug.Repr
+pub fn JtdType::to_string(Self) -> String
+pub impl Show for JtdType
+
+// Type aliases
+
+// Traits

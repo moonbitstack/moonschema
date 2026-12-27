@@ -920,10 +920,20 @@ false</pre>
         those are not here.
       </p>
       <p>
-        Three more things are deliberately outside: hyper-schema, which is a different
-        specification; fetching, for the reason given under <a href="#references">references</a>;
-        and compiling a schema to code, which is a decision to make when there is a measurement,
-        not before.
+        Two things remain deliberately outside: hyper-schema, which is a different specification,
+        and fetching, for the reason given under <a href="#references">references</a> (external
+        documents come in through <code>remotes</code> or a zero-I/O <code>SchemaResolver</code>).
+        For hot paths and static gateways, <code>moonbitstack/moonschema/aot</code> compiles schemas
+        to flat bytecode (<code>CompiledSchema</code>) or standalone <code>.mbt</code> source via
+        <code>to_mbt()</code>, and <code>moonbitstack/moonschema/jtd</code> validates IETF RFC 8927
+        JSON Type Definition schemas with lossless <code>to_json_schema()</code> export.
+      </p>
+      <p>
+        Resource ceilings (<code>max_depth</code>, <code>max_ref_hops</code>,
+        <code>max_errors</code>, <code>max_regex_cache</code>), string length units
+        (<code>CodePoints</code>, <code>Graphemes</code>, <code>Utf8Bytes</code>), and §8 content
+        assertions are configured through <code>SchemaConfig</code> via
+        <code>@moonknob.Merge</code>; checked entry points raise <code>Exceeded</code> on overflow.
       </p>
       <p>
         The four output forms of the specification have names here — <code>Flag</code>,
@@ -982,10 +992,12 @@ false</pre>
       <tr><td><code>v1/format</code></td><td>860</td><td>0</td></tr>
       <tr><td><code>draft2020-12/optional/format-assertion.json</code></td><td>4</td><td>0</td></tr>
       <tr><td><code>v1/optional/format-annotation.json</code></td><td>133</td><td>0</td></tr>
+      <tr><td><code>aot bytecode parity, official suite</code></td><td>10,335</td><td>0</td></tr>
+      <tr><td><code>rfc8927 jtd, schemas and instances</code></td><td>108</td><td>0</td></tr>
       <tr><td><code>outputs: draft2019-09</code></td><td>4</td><td>0</td></tr>
       <tr><td><code>outputs: draft2020-12</code></td><td>4</td><td>0</td></tr>
       <tr><td><code>differential, against two other implementations</code></td><td>676</td><td>0</td></tr>
-      <tr><td><b>Total</b></td><td><b>11,019</b></td><td><b>0</b></td></tr>
+      <tr><td><b>Total</b></td><td><b>21,462</b></td><td><b>0</b></td></tr>
     </tbody>
   </table>
 </div>

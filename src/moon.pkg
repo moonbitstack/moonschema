@@ -8,6 +8,9 @@ import {
   "moonbitstack/moonregex",
   "moonbitstack/moonurl",
   "moonbitstack/moonurl/idna",
+  "moonbitstack/moonknob",
+  "moonbitstack/moonucd/segment",
+  "moonbitstack/moonjson/json",
 }
 
 import {

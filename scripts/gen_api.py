@@ -15,7 +15,17 @@ PACKAGES = [
     (
         "moonschema",
         ".",
-        "JSON Schema validation. A schema is read, an instance is walked against it.",
+        "JSON Schema validation (draft-04 through v1), policies, content vocabulary, defaults, and streaming faults.",
+    ),
+    (
+        "moonschema/aot",
+        "aot",
+        "Flat bytecode compiler (CompiledSchema) and standalone MoonBit source emitter (to_mbt).",
+    ),
+    (
+        "moonschema/jtd",
+        "jtd",
+        "IETF RFC 8927 JSON Type Definition (JTD) strict parser, validator, and JSON Schema exporter.",
     ),
 ]
 
@@ -223,9 +233,9 @@ def render():
     for pkg, folder, intro in PACKAGES:
         docs, items = docs_of(folder), items_of(folder)
 
-        values = sorted([i for i in items if i["kind"] == "let"], key=lambda i: i["name"])
+        values = sorted([i for i in items if i["kind"] in ("let", "fn")], key=lambda i: i["name"])
         kinds = sorted(
-            [i for i in items if i["kind"] in ("enum", "struct")], key=lambda i: i["name"]
+            [i for i in items if i["kind"] in ("enum", "struct", "type")], key=lambda i: i["name"]
         )
         errors = sorted([i for i in items if i["kind"] == "suberror"], key=lambda i: i["name"])
         traits = sorted([i for i in items if i["kind"] == "trait"], key=lambda i: i["name"])
@@ -235,36 +245,39 @@ def render():
             if item["kind"] == "method":
                 methods.setdefault(item["owner"], []).append(item)
 
-        for title, entries in (("Values", values), ("Types", kinds), ("Errors", errors)):
-            groups[title] = entries
+        prefix = "" if folder == "." else folder + "-"
+        pkg_label = "" if folder == "." else f"{pkg} · "
 
-        nav.append('<li><a href="#values">Values</a><ol class="sub">')
-        for value in values:
-            nav.append(f'<li><a href="#value-{anchor(value["name"])}">{value["name"]}</a></li>')
-        nav.append("</ol></li>")
+        if values:
+            nav.append(f'<li><a href="#{prefix}values">{pkg_label}Values</a><ol class="sub">')
+            for value in values:
+                nav.append(f'<li><a href="#{prefix}value-{anchor(value["name"])}">{value["name"]}</a></li>')
+            nav.append("</ol></li>")
 
-        nav.append('<li><a href="#types">Types</a><ol class="sub">')
-        for kind in kinds:
-            nav.append(f'<li><a href="#{anchor(kind["name"])}">{kind["name"]}</a></li>')
-        nav.append("</ol></li>")
+        if kinds:
+            nav.append(f'<li><a href="#{prefix}types">{pkg_label}Types</a><ol class="sub">')
+            for kind in kinds:
+                nav.append(f'<li><a href="#{prefix}{anchor(kind["name"])}">{kind["name"]}</a></li>')
+            nav.append("</ol></li>")
 
-        nav.append('<li><a href="#errors">Errors</a><ol class="sub">')
-        for error in errors:
-            nav.append(f'<li><a href="#{anchor(error["name"])}">{error["name"]}</a></li>')
-        nav.append("</ol></li>")
+        if errors:
+            nav.append(f'<li><a href="#{prefix}errors">{pkg_label}Errors</a><ol class="sub">')
+            for error in errors:
+                nav.append(f'<li><a href="#{prefix}{anchor(error["name"])}">{error["name"]}</a></li>')
+            nav.append("</ol></li>")
 
         if traits:
-            nav.append('<li><a href="#traits">Traits</a><ol class="sub">')
+            nav.append(f'<li><a href="#{prefix}traits">{pkg_label}Traits</a><ol class="sub">')
             for trait in traits:
-                nav.append(f'<li><a href="#{anchor(trait["name"])}">{trait["name"]}</a></li>')
+                nav.append(f'<li><a href="#{prefix}{anchor(trait["name"])}">{trait["name"]}</a></li>')
             nav.append("</ol></li>")
 
         if values:
-            bodies.append('<div class="kind-group"><p class="g" id="values">Values</p>')
+            bodies.append(f'<div class="kind-group"><p class="g" id="{prefix}values">{pkg_label}Values</p>')
             for value in values:
-                bodies.append(f'<div class="entry" id="value-{anchor(value["name"])}">')
+                bodies.append(f'<div class="entry" id="{prefix}value-{anchor(value["name"])}">')
                 bodies.append(
-                    f'<h3><span class="kind">let</span>{value["name"]}</h3>'
+                    f'<h3><span class="kind">{value["kind"]}</span>{value["name"]}</h3>'
                 )
                 bodies.append(sig(value["sig"]))
                 bodies.append(prose(docs.get(value["name"], "")))
@@ -272,9 +285,9 @@ def render():
             bodies.append("</div>")
 
         if kinds:
-            bodies.append('<div class="kind-group"><p class="g" id="types">Types</p>')
+            bodies.append(f'<div class="kind-group"><p class="g" id="{prefix}types">{pkg_label}Types</p>')
             for kind in kinds:
-                bodies.append(f'<div class="entry" id="{anchor(kind["name"])}">')
+                bodies.append(f'<div class="entry" id="{prefix}{anchor(kind["name"])}">')
                 bodies.append(
                     f'<h3><span class="kind">{kind["kind"]}</span>{kind["name"]}</h3>'
                 )
@@ -293,7 +306,7 @@ def render():
                     bodies.append(f'<ul class="variants">{"".join(chips)}</ul>')
                 for method in methods.get(kind["name"], []):
                     bodies.append(
-                        f'<div class="member" id="{anchor(method["name"])}">'
+                        f'<div class="member" id="{prefix}{anchor(method["name"])}">'
                         + sig(method["sig"])
                         + prose(docs.get(method["name"], ""))
                         + "</div>"
@@ -302,9 +315,9 @@ def render():
             bodies.append("</div>")
 
         if errors:
-            bodies.append('<div class="kind-group"><p class="g" id="errors">Errors</p>')
+            bodies.append(f'<div class="kind-group"><p class="g" id="{prefix}errors">{pkg_label}Errors</p>')
             for error in errors:
-                bodies.append(f'<div class="entry" id="{anchor(error["name"])}">')
+                bodies.append(f'<div class="entry" id="{prefix}{anchor(error["name"])}">')
                 bodies.append(
                     f'<h3><span class="kind">suberror</span>{error["name"]}</h3>'
                 )
@@ -325,9 +338,9 @@ def render():
             bodies.append("</div>")
 
         if traits:
-            bodies.append('<div class="kind-group"><p class="g" id="traits">Traits</p>')
+            bodies.append(f'<div class="kind-group"><p class="g" id="{prefix}traits">{pkg_label}Traits</p>')
             for trait in traits:
-                bodies.append(f'<div class="entry" id="{anchor(trait["name"])}">')
+                bodies.append(f'<div class="entry" id="{prefix}{anchor(trait["name"])}">')
                 bodies.append(
                     f'<h3><span class="kind">trait</span>{trait["name"]}</h3>'
                 )
@@ -336,7 +349,7 @@ def render():
                 for method in trait["body"]:
                     name = re.match(r"fn\s+([A-Za-z_]\w*)", method).group(1)
                     bodies.append(
-                        f'<div class="member" id="{anchor(trait["name"] + "::" + name)}">'
+                        f'<div class="member" id="{prefix}{anchor(trait["name"] + "::" + name)}">'
                         + sig(method)
                         + prose(docs.get(f'{trait["name"]}.{name}', ""))
                         + "</div>"

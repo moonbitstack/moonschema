@@ -191,3 +191,76 @@ fn Draft::prefix_items(self : Draft) -> Bool {
 /// collecting errors nobody reads is work nobody asked for. A caller that wants
 /// to tell someone what went wrong asks for `Basic`.
 pub let output : Output = Flag
+
+///|
+/// What a metaschema says about the document read against it.
+priv struct Dialect {
+  draft : Draft
+  asserts : Bool
+  asserts_format : Bool
+  declared : Map[String, Bool]
+}
+
+///|
+fn lookup_meta(
+  uri : String,
+  remotes : Map[String, Json],
+  resolver : &SchemaResolver?,
+) -> Json? {
+  let clean = split_fragment(uri).0
+  match remotes.get(clean) {
+    Some(found) => Some(found)
+    None =>
+      match resolver {
+        Some(r) => r.resolve(clean)
+        None => None
+      }
+  }
+}
+
+///|
+fn Dialect::of(
+  uri : String,
+  remotes : Map[String, Json],
+  resolver : &SchemaResolver?,
+) -> Dialect raise Refused {
+  match Draft::of(uri[:]) {
+    Some(named) =>
+      {
+        draft: named,
+        asserts: true,
+        asserts_format: named.asserts_format(),
+        declared: Map::Map([]),
+      }
+    None =>
+      match lookup_meta(uri, remotes, resolver) {
+        Some(Object(meta)) => {
+          let parent = match meta.get("$schema") {
+            Some(String(found)) => Dialect::of(found, remotes, resolver)
+            _ => raise Unknown(uri)
+          }
+          let mut asserts = true
+          let mut format = parent.asserts_format
+          let declared : Map[String, Bool] = Map::Map([])
+          match meta.get("$vocabulary") {
+            Some(Object(written)) => {
+              asserts = false
+              format = false
+              for vocabulary, wanted in written {
+                declared[vocabulary] = wanted is True
+                if vocabulary.has_suffix("/vocab/validation") && wanted is True {
+                  asserts = true
+                }
+                if vocabulary.has_suffix("/vocab/format-assertion") {
+                  format = true
+                }
+              }
+            }
+            _ => ()
+          }
+          { draft: parent.draft, asserts, asserts_format: format, declared, }
+        }
+        _ => raise Unknown(uri)
+      }
+  }
+}

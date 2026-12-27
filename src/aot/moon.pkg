@@ -1,0 +1,14 @@
+// Ahead-of-time flat bytecode compiler and standalone `.mbt` source emitter
+// (`moonast/quote` is strictly isolated to this subpackage).
+import {
+  "moonbitstack/moonschema",
+  "moonbitstack/moonregex",
+  "moonbitstack/moonast/quote",
+}
+
+import {
+  "moonbitstack/moonschema",
+  "moonbitstack/moonschema/aot",
+  "moonbitstack/moonjson/json",
+  "moonbitstack/moonast",
+} for "test"
