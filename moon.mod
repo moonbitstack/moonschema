@@ -1,6 +1,6 @@
 name = "moonbitstack/moonschema"
 
-version = "0.5.0"
+version = "0.5.1"
 
 readme = "README.md"
 
@@ -38,11 +38,11 @@ description = "JSON Schema (draft-04 through v1) and RFC 8927 JTD validation, AO
 source = "src"
 
 import {
-  "moonbitstack/moondate@0.5.0",
-  "moonbitstack/moonregex@0.4.0",
-  "moonbitstack/moonurl@0.4.2",
-  "moonbitstack/moonjson@0.7.0",
-  "moonbitstack/moonknob@0.5.0",
-  "moonbitstack/moonucd@0.4.0",
-  "moonbitstack/moonast@0.6.0",
+  "moonbitstack/moondate@0.6.1",
+  "moonbitstack/moonregex@0.4.1",
+  "moonbitstack/moonurl@0.5.1",
+  "moonbitstack/moonjson@0.8.1",
+  "moonbitstack/moonknob@0.5.1",
+  "moonbitstack/moonucd@0.4.1",
+  "moonbitstack/moonast@0.6.1",
 }
